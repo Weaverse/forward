@@ -18,18 +18,21 @@ import { type ThemeSettings, themeSchema } from "./theme-schema";
  * Studio's live edits. Route-level providers adopt these stores rather than
  * creating their own.
  *
- * The schema and static copy are imported rather than passed in, because a
- * schema can hold functions that cannot cross from server to client.
+ * The schema is imported rather than passed in, because a schema can hold
+ * functions that cannot cross from server to client. `staticContent` is the
+ * market's copy from `themeContent()`; it defaults to English.
  */
 export function WeaverseRoot({
   children,
   merchantOverrides,
   publicEnv,
+  staticContent = STATIC_CONTENT,
   theme,
 }: {
   children: ReactNode;
   merchantOverrides?: Record<string, unknown>;
   publicEnv?: Record<string, string | undefined>;
+  staticContent?: Readonly<Record<string, unknown>>;
   theme?: Record<string, unknown>;
 }) {
   return (
@@ -37,7 +40,7 @@ export function WeaverseRoot({
       initialThemeSettings={theme}
       merchantOverrides={merchantOverrides}
       publicEnv={publicEnv}
-      staticContent={STATIC_CONTENT}
+      staticContent={staticContent}
       themeSchema={themeSchema}
     >
       <PageWidthStyle />
