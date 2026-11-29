@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026.11.29
+
+- [breaking] Forward lists every product the store publishes: the catalog, `/shop`, collection pages, search, the sitemap and related products no longer require the `forward` tag, and product pages render untagged products. Stores that used the tag to hide products from the storefront need to unpublish them from the sales channel instead (#158)
+- [feature] Predictive search on the search page through Hydrogen's handler at `/api/predictive-search`, per market: suggestions, products, collections, pages and journal articles in an accessible combobox. The form still works without JavaScript (#159)
+- [feature] JSON-LD and OpenGraph: a `Product` with one offer per variant and a breadcrumb on product pages, a breadcrumb on collection pages, a `WebSite` search action and the shop's `Organization` on the home page, with absolute, market-localized URLs (#153, #155)
+- [feature] Shopify analytics: `page_viewed`, `product_viewed`, `collection_viewed`, `search_viewed`, `cart_viewed` and cart add/remove events go through the `ShopifyScripts` bus, which handles consent. The browser sees the cart id without its secret key, and the server ignores any cart id the browser sends (#155, #157)
+- [feature] The hero slideshow has a play/pause control, and slide images load one slide ahead instead of all at once (#150)
+- [fix] `ShopifyScripts` renders Shopify's browser scripts (analytics bus, Customer Privacy, Standard Actions), and `window.Shopify.actions.openCart()` opens the market's cart page (#147)
+- [fix] Hydrogen's Shopify routes run on every request, `/products/<handle>?variant=<id>` redirects to the matching options, and a path that would 404 follows the store's Shopify URL redirects. Canonical and hreflang links are absolute (#146)
+- [fix] The catalog is read 50 products at a time with no 10-product limit, product pages read their product by handle, and product, collection, article, blog, page and policy routes render new or renamed handles without a rebuild (#148)
+- [fix] Plain merchant products map and render: no Color option, `Default Title` variants, no editorial metafields or media map, images without alt text, and products without images (shown with a placeholder). Images from any shop's Shopify CDN folder are accepted (#154, #158)
+- [fix] Sold-out option values stay selectable (struck through, "sold out" for screen readers), and only combinations that don't exist are disabled (#151)
+- [fix] `robots.txt` blocks cart, account and search pages in every market, sorted and multi-facet `/shop` URLs and Hydrogen's handler paths, and gives AdsBot its own rules (#149)
+- [fix] Signing in attaches the customer to the cart and signing out detaches them, through Hydrogen's cart and customer account handlers (#161)
+- [fix] Customer Account API rate limits (HTTP 429): queries are retried once when `Retry-After` is 2 seconds or less; address changes are never re-sent and show "Too many requests, please try again in N seconds." (#160)
+- [fix] The sitemap fails instead of dropping Weaverse custom pages when they cannot be read, so crawlers keep the last good sitemap. Upgrade `@weaverse/hydrogen` to 6.6.0 (#145)
+- [fix] Colorway swatches load 24px renditions instead of full product images, and the first hero image is fetched at high priority (#162)
+- [fix] Product and collection models keep Shopify's GIDs, and Shopify route templates use `defineShopifyRouteTemplates` (#152, #156)
+- [docs] A Deploy to Vercel button in the README (#164)
+
 ## 2026.11.23
 
 - [feature] Account pages closer to Shopify's own order view: order rows with a thumbnail, item count, payment and fulfillment badges; order pages with each line's image, variant, SKU and price, shipments with tracking links, billing address and a link to Shopify's order status page; spaced address cards with a confirmation before deleting; sign-out set apart as a bordered button (#134)
