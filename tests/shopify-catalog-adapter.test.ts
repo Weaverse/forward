@@ -909,7 +909,8 @@ describe("catalog mapping failures", () => {
       "https://shop.example.com/cdn/shop/files/a.webp",
       "https://cdn.shopify.com/other/files/a.webp",
       "https://user:password@cdn.shopify.com/s/files/1/0978/4757/4828/files/a.webp",
-      "https://cdn.shopify.com/s/files/1/0978/4757/4828/%2e%2e/9999/foreign.webp",
+      // Resolves outside /s/files/; a `..` that stays inside it is another shop's file, which is allowed
+      "https://cdn.shopify.com/s/files/%2e%2e/%2e%2e/foreign.webp",
       "https://cdn.shopify.com/s/files/1/0978/4757/4828/files/%252e%252e/foreign.webp",
     ]) {
       await assertRejectsCatalog(

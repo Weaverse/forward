@@ -1,7 +1,6 @@
-import type { CurrencyCode } from "@shopify/hydrogen/storefront-api-types";
 import type { Metadata } from "next";
 import { JsonLdScript } from "@/components/json-ld";
-import { ResourceViewed } from "@/lib/analytics";
+import { type CurrencyCode, ResourceViewed } from "@/lib/analytics";
 import { marketAlternates } from "@/lib/i18n/alternates";
 import { DEFAULT_LOCALE, type LocaleId, parseLocale } from "@/lib/i18n/locales";
 import { routeLocale } from "@/lib/i18n/route-locale";

@@ -11,6 +11,10 @@ import { useEffect, useRef } from "react";
 import { useShopifyCart } from "@/lib/cart/shopify-cart-react";
 import { usePathname } from "@/lib/i18n/locale-context";
 
+/** Shopify's currency code, for the money in analytics payloads. Routes take it
+ * from here so they never import `@shopify/hydrogen` directly. */
+export type { CurrencyCode } from "@shopify/hydrogen/storefront-api-types";
+
 /**
  * Publishes to the analytics bus `ShopifyScripts` creates in `<head>`. The
  * bus owns consent gating, replay and delivery; without it (a test, a page
