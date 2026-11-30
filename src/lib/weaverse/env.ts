@@ -127,29 +127,6 @@ export function readWeaverseConfig(source: EnvSource): WeaverseConfig | null {
   };
 }
 
-/**
- * The `publicEnv` the root provider hands Studio, which resolves the store's
- * default product, collection and page with it.
- *
- * The SDK attaches `publicEnv` to the theme settings only in design mode, which
- * it reads from `?isDesignMode=true`. Next gives a layout no search params, so
- * the root layout's response never carries it; the layout builds it here
- * instead. Both values are made for the browser.
- */
-export function weaversePublicEnv(
-  source: EnvSource,
-): Record<string, string> | undefined {
-  const env = readWeaverseConfig(source)?.sdkEnv;
-  if (env === undefined) {
-    return undefined;
-  }
-  return {
-    [STORE_DOMAIN_ENV_KEY]: env[STORE_DOMAIN_ENV_KEY] ?? "",
-    [PUBLIC_STOREFRONT_TOKEN_ENV_KEY]:
-      env[PUBLIC_STOREFRONT_TOKEN_ENV_KEY] ?? "",
-  };
-}
-
 /** `true` when the deployment has Weaverse composition configured. */
 export function isWeaverseEnabled(source: EnvSource): boolean {
   return readWeaverseConfig(source) !== null;

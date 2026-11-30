@@ -23,7 +23,6 @@ import { ROUTE_TEMPLATES } from "@/lib/routes/shopify-routes";
 import { siteBaseUrl } from "@/lib/routes/site";
 import { ShopifyScripts } from "@/lib/shopify-scripts";
 import { getStorefront } from "@/lib/storefront/data-source";
-import { weaversePublicEnv } from "@/lib/weaverse/env";
 import { WeaverseRoot } from "@/lib/weaverse/root";
 import {
   loadWeaverseThemeSettings,
@@ -140,7 +139,7 @@ export default async function RootLayout({
           <PageViewed />
           <WeaverseRoot
             merchantOverrides={themeResponse?.merchantOverrides}
-            publicEnv={weaversePublicEnv(process.env)}
+            publicEnv={themeResponse?.publicEnv}
             theme={themeResponse?.theme}
           >
             <ShopifyCartRuntime>
