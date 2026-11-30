@@ -1,10 +1,5 @@
 "use client";
 
-import {
-  PredictiveSearchProvider,
-  usePredictiveSearch,
-  usePredictiveSearchActions,
-} from "@shopify/hydrogen/react";
 import Image from "next/image";
 import { type KeyboardEvent, useId, useState } from "react";
 
@@ -13,6 +8,11 @@ import { useLocale } from "@/lib/i18n/locale-context";
 import { localizePath } from "@/lib/i18n/locales";
 import type { TranslationKey } from "@/lib/i18n/static-content";
 import { useT } from "@/lib/i18n/t";
+import {
+  PredictiveSearchProvider,
+  usePredictiveSearch,
+  usePredictiveSearchActions,
+} from "@/lib/predictive-search-react";
 import { formatMoney } from "@/lib/storefront/format";
 import {
   PREDICTIVE_SEARCH_PATH,
