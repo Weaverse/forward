@@ -516,6 +516,7 @@ export function plainProductNode(
     description: "",
     descriptionHtml: "",
     productType: "",
+    vendor: "Plain Goods",
     tags: [],
     options: [{ name, optionValues: values.map((value) => ({ name: value })) }],
     variants: {
