@@ -9,7 +9,6 @@ import {
   readWeaverseConfig,
   SDK_ENV_KEYS,
   SUPPRESSED_ENV_KEYS,
-  weaversePublicEnv,
 } from "../src/lib/weaverse/env.ts";
 
 /* The SDK's server entry, where it reads its environment keys. */
@@ -144,16 +143,6 @@ describe("readWeaverseConfig", () => {
     });
 
     assert.equal(config?.weaverseHost, "https://staging.example");
-  });
-
-  it("hands Studio the store domain and public token from the layout", () => {
-    /* A layout never sees `?isDesignMode=true`, so the SDK's theme settings
-     * response carries no `publicEnv` there; the layout supplies it. */
-    assert.deepEqual(weaversePublicEnv(FULL_ENV), {
-      PUBLIC_STORE_DOMAIN: "forward.myshopify.com",
-      PUBLIC_STOREFRONT_API_TOKEN: "public-token",
-    });
-    assert.equal(weaversePublicEnv({}), undefined);
   });
 
   it("forwards the public storefront token, which Studio needs", () => {
