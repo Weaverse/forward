@@ -37,6 +37,7 @@ import {
   POST_LOGOUT_REDIRECT_URI,
 } from "@/lib/account/customer-account";
 import { createCustomerAccountSessionManager } from "@/lib/account/session-manager";
+import { CART_LOCALE_HEADER, CART_PATH } from "@/lib/cart/shopify-cart";
 import { type LocaleRoute, resolveLocaleRoute } from "@/lib/i18n/locale-route";
 import {
   LOCALE_COOKIE,
@@ -296,6 +297,23 @@ function requestRoute(request: NextRequest): LocaleRoute {
   return resolveLocaleRoute(pathname);
 }
 
+/**
+ * A cart request under a locale prefix (`/de-de/api/cart`), where Hydrogen's
+ * cart provider sends it, goes on to the cart route handler with the prefix's
+ * market. `null` for any other request.
+ */
+function localizedCartResponse(request: NextRequest): NextResponse | null {
+  const { locale, path } = splitLocale(request.nextUrl.pathname);
+  if (locale === null || path !== CART_PATH) {
+    return null;
+  }
+  const headers = new Headers(request.headers);
+  headers.set(CART_LOCALE_HEADER, locale);
+  const url = request.nextUrl.clone();
+  url.pathname = CART_PATH;
+  return NextResponse.rewrite(url, { request: { headers } });
+}
+
 /** A page, as opposed to a build asset, a route handler or a file. */
 function isPagePath(pathname: string): boolean {
   return !/^\/(?:_next|api)\/|\.[^/]+$/.test(pathname);
@@ -330,6 +348,10 @@ export async function proxy(request: NextRequest): Promise<Response> {
   const shopify = shopifyRoute(request);
   if (shopify !== null) {
     return shopify;
+  }
+  const cart = localizedCartResponse(request);
+  if (cart !== null) {
+    return cart;
   }
   if (!isPagePath(request.nextUrl.pathname)) {
     return NextResponse.next();

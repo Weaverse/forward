@@ -15,6 +15,7 @@ import {
   DEFAULT_LOCALE,
   LOCALE_IDS,
   LOCALES,
+  localePathPrefix,
   localeTag,
   localizePath,
   parseLocale,
@@ -123,7 +124,7 @@ export default async function RootLayout({
             country: market.country,
             language: market.language,
             currency: market.currency,
-            pathPrefix: locale === DEFAULT_LOCALE ? "" : `/${locale}`,
+            pathPrefix: localePathPrefix(locale),
           }}
           routes={ROUTE_TEMPLATES}
           shop={{

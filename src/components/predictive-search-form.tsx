@@ -47,10 +47,9 @@ interface PredictiveSearchFormProps {
 export function PredictiveSearchForm({
   defaultQuery,
 }: PredictiveSearchFormProps) {
-  const locale = useLocale();
   return (
     <PredictiveSearchProvider
-      predictiveSearchEndpoint={localizePath(PREDICTIVE_SEARCH_PATH, locale)}
+      predictiveSearchEndpoint={PREDICTIVE_SEARCH_PATH}
       debounceInMs={200}
     >
       <SearchCombobox defaultQuery={defaultQuery} />

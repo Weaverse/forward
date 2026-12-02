@@ -13,7 +13,7 @@ import type { PredictiveSearchData } from "@shopify/hydrogen";
 import { isShopifyProductImageUrl } from "./image-source";
 import type { Money } from "./types";
 
-/** The handler's path; the browser prefixes it with the page's market. */
+/** The handler's path; Hydrogen's provider prefixes it with the page's market. */
 export const PREDICTIVE_SEARCH_PATH = "/api/predictive-search";
 
 export type PredictiveSearchKind =
