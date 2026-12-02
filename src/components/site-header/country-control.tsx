@@ -3,13 +3,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import ReactCountryFlag from "react-country-flag";
 import { Icon } from "@/components/icon";
-import { Link } from "@/components/link";
 import { cn } from "@/lib/cn";
 import { useLocale, usePathname } from "@/lib/i18n/locale-context";
 import {
   LOCALE_IDS,
   LOCALES,
   type LocaleId,
+  localizePath,
   splitLocale,
 } from "@/lib/i18n/locales";
 import { useT } from "@/lib/i18n/t";
@@ -51,7 +51,10 @@ function MarketStatement({ locale }: { locale: LocaleId }) {
  *
  * Each market is a link to the page the shopper is on, in that market: the
  * locale lives in the URL, so choosing one is navigation, and the prices on the
- * next page are the ones the store quotes that market.
+ * next page are the ones the store quotes that market. A plain `<a>`, not the
+ * theme `Link`: Hydrogen keeps one locale per page load (Shopify's scripts,
+ * analytics and the cart start with the page's market), so a market changes
+ * with a full page load.
  */
 function MarketSelector({ locale }: { locale: LocaleId }) {
   const t = useT();
@@ -124,10 +127,9 @@ function MarketSelector({ locale }: { locale: LocaleId }) {
           <ul className="m-0 list-none p-0">
             {LOCALE_IDS.map((option) => (
               <li key={option}>
-                <Link
+                <a
                   className="flex min-h-touch w-full items-center justify-between gap-4 border-border-subtle border-b bg-transparent px-4 py-2.5 text-start font-body text-ui font-ui tracking-control uppercase last:border-b-0 hover:bg-ink hover:text-text-inverse focus-visible:bg-ink focus-visible:text-text-inverse aria-[current=true]:font-ui-strong"
-                  href={`${path}${search}`}
-                  locale={option}
+                  href={localizePath(`${path}${search}`, option)}
                   aria-current={option === locale ? "true" : undefined}
                   onClick={() => setOpen(false)}
                 >
@@ -138,7 +140,7 @@ function MarketSelector({ locale }: { locale: LocaleId }) {
                   {option === locale ? (
                     <Icon name="check-circle" size={14} />
                   ) : null}
-                </Link>
+                </a>
               </li>
             ))}
           </ul>
