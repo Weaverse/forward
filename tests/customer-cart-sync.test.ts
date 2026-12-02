@@ -195,7 +195,12 @@ describe("customer and cart buyer identity sync", () => {
   it("attaches the signed-in customer to the guest cart on authorize", async () => {
     await signIn(CART_COOKIE);
     assert.deepEqual(buyerIdentityUpdates(), [
-      { cartId: CART_ID, buyerIdentity: { customerAccessToken: ACCESS_TOKEN } },
+      {
+        buyerIdentity: { customerAccessToken: ACCESS_TOKEN },
+        cartId: CART_ID,
+        country: "US",
+        language: "EN",
+      },
     ]);
   });
 
@@ -205,7 +210,12 @@ describe("customer and cart buyer identity sync", () => {
     const response = await logout(`${session}; ${CART_COOKIE}`);
     assert.equal(response.status, 303);
     assert.deepEqual(buyerIdentityUpdates(), [
-      { cartId: CART_ID, buyerIdentity: { customerAccessToken: null } },
+      {
+        buyerIdentity: { customerAccessToken: null },
+        cartId: CART_ID,
+        country: "US",
+        language: "EN",
+      },
     ]);
     assert.doesNotMatch(response.headers.get("set-cookie") ?? "", /cart=/);
   });

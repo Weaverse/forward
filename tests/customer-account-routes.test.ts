@@ -110,6 +110,9 @@ describe("customer account route ownership", () => {
         "GET /account/authorize",
         "GET /account/login",
         "GET /account/refresh",
+        /* Hydrogen's handler group includes it, but the proxy routes only
+         * the four pinned paths to it, so Hydrogen never answers it. */
+        "GET /account/widget-data",
         "POST /account/logout",
       ],
     );

@@ -235,9 +235,28 @@ function personalizedAccountPageResponse(
     routeResponse(request, route),
     route.locale,
   );
-  requestContext.applyResponseHeaders(response.headers);
+  applyProxyResponseHeaders(requestContext, response.headers);
   applyContentSecurityPolicy(request, response.headers);
   return response;
+}
+
+/**
+ * Hydrogen's response headers on a response Next goes on to render. Next
+ * copies these headers onto the page and drops any of the same name the route
+ * sets, so the `Link` header stays the route's: Hydrogen's UCP discovery link
+ * is left off, as in Shopify's `examples/nextjs`.
+ */
+function applyProxyResponseHeaders(
+  requestContext: ShopifyRequestContext,
+  headers: Headers,
+): void {
+  const link = headers.get("link");
+  requestContext.applyResponseHeaders(headers);
+  if (link === null) {
+    headers.delete("link");
+  } else {
+    headers.set("link", link);
+  }
 }
 
 /**
