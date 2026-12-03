@@ -12,6 +12,7 @@ import {
   localeFromCookieHeader,
   localeFromReferer,
   localeI18n,
+  parseLocale,
 } from "@/lib/i18n/locales";
 import { SHOPIFY_I18N } from "@/lib/i18n/shopify-i18n";
 
@@ -64,14 +65,25 @@ const CART_COUNTRY_UPDATE_MUTATION = gql(`
   }
 `);
 
+/** The cart route handler's path. */
+export const CART_PATH = "/api/cart";
+
+/**
+ * The market of a cart request the proxy sent on from under a locale prefix
+ * (`/de-de/api/cart`), where Hydrogen's cart provider sends it.
+ */
+export const CART_LOCALE_HEADER = "x-forward-cart-locale";
+
 /**
  * The market a cart request runs in: the route's locale when the caller knows
- * it, else the page that sent the request, else the locale cookie (requests
- * with no same-origin `Referer`, such as a return from Shopify's login).
+ * it, else the locale prefix the request came under, else the page that sent
+ * the request, else the locale cookie (requests with no same-origin `Referer`,
+ * such as a return from Shopify's login).
  */
 function cartMarket(request: Request, locale: LocaleId | undefined): LocaleId {
   return (
     locale ??
+    parseLocale(request.headers.get(CART_LOCALE_HEADER)) ??
     localeFromReferer(request) ??
     localeFromCookieHeader(request.headers.get("cookie"))
   );

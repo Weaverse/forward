@@ -5,7 +5,7 @@
     "": {
       "name": "forward",
       "dependencies": {
-        "@shopify/hydrogen": "2026.10.3",
+        "@shopify/hydrogen": "2026.10.4",
         "@weaverse/hydrogen": "6.6.1",
         "class-variance-authority": "0.7.1",
         "next": "16.4.6",
@@ -226,7 +226,7 @@
 
     "@polka/url": ["@polka/url@1.0.0-next.29", "", {}, "sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww=="],
 
-    "@shopify/hydrogen": ["@shopify/hydrogen@2026.10.3", "", { "dependencies": { "cross-spawn": "7.0.6", "gql.tada": "1.9.2" }, "peerDependencies": { "react": "^18.0.0 || ^19.0.0", "vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0", "vue": "^3.5.0" }, "optionalPeers": ["react", "vite", "vue"], "bin": { "hydrogen": "bin/hydrogen.mjs" } }, "sha512-ees8MDobbuVngpTAPa4+V9n73r8xgn+06MWQmd7MovJSPGHZbIhW2Nw2u59sXkqbRVaT6Uz6yuN5h7viYAPKDA=="],
+    "@shopify/hydrogen": ["@shopify/hydrogen@2026.10.4", "", { "dependencies": { "cross-spawn": "7.0.6", "gql.tada": "1.9.2" }, "peerDependencies": { "react": "^18.0.0 || ^19.0.0", "vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0", "vue": "^3.5.0" }, "optionalPeers": ["react", "vite", "vue"], "bin": { "hydrogen": "bin/hydrogen.mjs" } }, "sha512-bp+PGcMCmrI8d3BvevJb+NUf8ZdysMaNuFDSNPjUqx0nLgkOo7dLT0R8G0Gu0u6zHpqBSEz13yPpCb2hDg/1fA=="],
 
     "@swc/helpers": ["@swc/helpers@0.5.23", "", { "dependencies": { "tslib": "^2.8.0" } }, "sha512-5lSsMOTXURePglDfvuAQUqkGek9Hg2kksOYay2m0+XR++b2NWYL/4sWyuvVBIs8oKnJaxkdi9whaL/sqN13afw=="],
 
