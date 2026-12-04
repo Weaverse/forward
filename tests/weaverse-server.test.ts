@@ -19,7 +19,8 @@ vi.mock("@weaverse/hydrogen/next/server", () => ({
   createWeaverseNextServerClient: sdk.createClient,
 }));
 
-const { loadWeaversePage } = await import("@/lib/weaverse/server");
+const { loadWeaversePage, loadWeaverseThemeSettings } =
+  await import("@/lib/weaverse/server");
 
 let call = 0;
 /* A distinct pathname per call keeps React's `cache()` from sharing results
@@ -123,5 +124,18 @@ describe("loadWeaversePage in live mode", () => {
     expect(requestContext.url).toBe("https://shop.example.com/");
     expect(requestContext.headers.get("user-agent")).toBeNull();
     expect(requestContext.headers.get("cookie")).toBeNull();
+  });
+});
+
+describe("loadWeaverseThemeSettings", () => {
+  it("answers null for a failed read, so the fallback is never cached", async () => {
+    const loadThemeSettings = vi.fn().mockResolvedValue({
+      theme: {},
+      _error: "Weaverse unavailable",
+      _loadFailed: true,
+    });
+    sdk.createClient.mockReset();
+    sdk.createClient.mockReturnValue({ loadThemeSettings });
+    await expect(loadWeaverseThemeSettings()).resolves.toBeNull();
   });
 });

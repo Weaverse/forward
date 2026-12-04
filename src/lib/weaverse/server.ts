@@ -311,5 +311,11 @@ async function loadPublishedThemeSettings(
   if (client === null) {
     return null;
   }
-  return (await client.loadThemeSettings()) ?? null;
+  const response = await client.loadThemeSettings();
+  /* The SDK answers a failed read with the schema defaults instead of
+   * throwing. Thrown, it is not cached, so the next request retries. */
+  if (response?._loadFailed === true) {
+    throw new Error(response._error ?? "Weaverse theme settings failed");
+  }
+  return response ?? null;
 }
