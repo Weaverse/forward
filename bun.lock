@@ -6,7 +6,7 @@
       "name": "forward",
       "dependencies": {
         "@shopify/hydrogen": "2026.10.4",
-        "@weaverse/hydrogen": "6.6.1",
+        "@weaverse/hydrogen": "6.7.0",
         "class-variance-authority": "0.7.1",
         "next": "16.5.0",
         "parse5": "8.1.1",
@@ -356,11 +356,11 @@
 
     "@voidzero-dev/vite-plus-win32-x64-msvc": ["@voidzero-dev/vite-plus-win32-x64-msvc@1.9.0", "", { "os": "win32", "cpu": "x64" }, "sha512-pYxrBHFPRAyFvcxbX7TexlOfEp0SjK9oQqFp6flVR02VIDFwtseFoV5TqfWLHFYYlFQFZrePQYMpnA22tkVtVA=="],
 
-    "@weaverse/core": ["@weaverse/core@6.6.1", "", {}, "sha512-U9PnrWRvpF57kQWp5pqdgnayRenRrWMZKxzWS/T4jsj/1IluDw0y9Q2IPnAYMCwtQqGc0LB5eLhNHIulKSzwMw=="],
+    "@weaverse/core": ["@weaverse/core@6.7.0", "", {}, "sha512-TFZbpzzHg8b0JBU3kfHfGssIt3187iPwftFBMP1VONinujbZhM0ELq6OOkKEPnwcA3U5K8bI+YR/SzIAehmKVg=="],
 
-    "@weaverse/hydrogen": ["@weaverse/hydrogen@6.6.1", "", { "dependencies": { "@weaverse/react": "6.6.1", "@weaverse/schema": "0.20.1", "react-error-boundary": "^6" }, "peerDependencies": { "@shopify/hydrogen": ">=2026.10.3", "next": ">=14", "react": ">=19", "react-dom": ">=19", "react-router": "^7 || ^8" }, "optionalPeers": ["@shopify/hydrogen", "next", "react-router"] }, "sha512-60DSRD9Rb+TpH+rxlUGB+ndgor6Z37W5YJHlBZmityzti3iWo/vq9hFPoZRHdhGiEA7X6SPxFfSgYeyJH0qwTQ=="],
+    "@weaverse/hydrogen": ["@weaverse/hydrogen@6.7.0", "", { "dependencies": { "@weaverse/react": "6.7.0", "@weaverse/schema": "0.20.1", "react-error-boundary": "^6" }, "peerDependencies": { "@shopify/hydrogen": ">=2026.10.3", "next": ">=14", "react": ">=19", "react-dom": ">=19", "react-router": "^7 || ^8" }, "optionalPeers": ["@shopify/hydrogen", "next", "react-router"] }, "sha512-BPYV8hxBdVLFMOCdqbHJmqFoeMv5LW9WwVex4va78yPRWRdmRuuY/a9x7Z0pzCMCRFTQt4qyCHx2aYdgzHgQug=="],
 
-    "@weaverse/react": ["@weaverse/react@6.6.1", "", { "dependencies": { "@weaverse/core": "6.6.1", "clsx": "^2.1.1" }, "peerDependencies": { "react": ">=19", "react-dom": ">=19" } }, "sha512-O4mzjfwf3MqM8XQnnSBIVfEZoo2HTsqYJuJBuAerTYjSsNP//LabL9MM3hbxWREJ/Ucxotr4ZfvHWcD2kpsP2w=="],
+    "@weaverse/react": ["@weaverse/react@6.7.0", "", { "dependencies": { "@weaverse/core": "6.7.0", "clsx": "^2.1.1" }, "peerDependencies": { "react": ">=19", "react-dom": ">=19" } }, "sha512-OCICQBYQeGpl2eFif38lbbrv4LQVH6vPpM3+ErVU8DzqG3BiZsWEDFHTG2jWT0Wmaa+UsbaqPXyHCr0swMq1uQ=="],
 
     "@weaverse/schema": ["@weaverse/schema@0.20.1", "", { "dependencies": { "zod": "^4.4.0" } }, "sha512-TxgbVT/p9ywik5iL1o7ThXfBtfa+MZKu4qPefdIeBi03tJ1rNMYciFpMSGYoZVCDIMCo8cOwDwDlPyvPCiR7ZQ=="],
 
