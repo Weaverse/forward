@@ -29,7 +29,22 @@ export interface RouteSmoke {
    * routes are held to a fixed page shape.
    */
   composed?: true;
+  /**
+   * The route renders its not-found page. With Cache Components the shell has
+   * streamed by then, so the status is 200 and the page carries
+   * `<meta name="robots" content="noindex">`. Its content renders in the
+   * browser (React recovers the page's Suspense boundary there), so the
+   * server HTML holds no heading; the browser suite checks it.
+   */
+  notFound?: true;
 }
+
+/** A not-found page streamed after the shell: 200, `noindex`. */
+const STREAMED_NOT_FOUND = {
+  expectedStatus: 200,
+  expectedContentType: "text/html",
+  notFound: true,
+} as const;
 
 export interface RouteContractEntry {
   /** App Router pattern, e.g. `/shop/[collectionHandle]`. */
@@ -339,11 +354,7 @@ export const LOCALE_SMOKES: {
       composed: true,
     },
     { path: "/fr-fr/cart", expectedStatus: 200 },
-    {
-      path: "/xx-yy/shop",
-      expectedStatus: 404,
-      expectedContentType: "text/html",
-    },
+    { path: "/xx-yy/shop", ...STREAMED_NOT_FOUND },
   ],
   redirects: [
     { path: "/en-us", expectedLocation: "/" },
@@ -356,8 +367,7 @@ export const LOCALE_SMOKES: {
 
 export const NOT_FOUND_SMOKE: RouteSmoke = {
   path: "/__forward-route-smoke-missing__",
-  expectedStatus: 404,
-  expectedContentType: "text/html",
+  ...STREAMED_NOT_FOUND,
 };
 
 /** Dynamic fixture routes must reject unknown handles rather than invent data. */
@@ -369,11 +379,13 @@ export const DYNAMIC_NOT_FOUND_SMOKES: readonly RouteSmoke[] = [
   "/pages/__forward-missing__",
   "/policies/__forward-missing__",
   "/account/orders/__forward-missing__",
-].map((path) => ({
-  path,
-  expectedStatus: 404,
-  expectedContentType: "text/html",
-}));
+].map((path) =>
+  /* Without the account tuple the proxy answers every account path with a
+   * real 404 before any page renders. */
+  path.startsWith("/account/")
+    ? { path, expectedStatus: 404, expectedContentType: "text/html" }
+    : { path, ...STREAMED_NOT_FOUND },
+);
 
 /**
  * Shopify-compatibility redirects. Order matters: the literal
@@ -449,10 +461,11 @@ export function normalizeAppRoutePattern(manifestKey: string): string | null {
   if (pathSegments.some((segment) => segment === "_not-found")) {
     return null;
   }
-  /* Rendered routes live under `app/[locale]/`; the proxy serves them at the
-   * locale-free path the contract names, so the segment is not part of it. */
-  if (pathSegments[0] === "[locale]") {
-    pathSegments.shift();
+  /* Rendered routes live under `app/[mode]/[locale]/`; the proxy serves them
+   * at the mode- and locale-free path the contract names, so neither segment
+   * is part of it. */
+  if (pathSegments[0] === "[mode]" && pathSegments[1] === "[locale]") {
+    pathSegments.splice(0, 2);
   }
   return `/${pathSegments.join("/")}`;
 }

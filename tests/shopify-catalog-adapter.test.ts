@@ -1454,36 +1454,33 @@ describe("catalog revalidation window", () => {
     assert.equal(calls, 2);
   });
 
-  it("keeps shared route revalidation and personalized cart boundaries explicit", async () => {
-    const routes = [
-      "src/app/[locale]/page.tsx",
-      "src/app/[locale]/shop/[collectionHandle]/page.tsx",
-      "src/app/[locale]/products/[productHandle]/page.tsx",
-    ];
-    for (const route of routes) {
-      const source = await readFile(path.join(process.cwd(), route), "utf8");
-      const match = source.match(/export const revalidate = (\d+);/);
-      assert.ok(match !== null, `${route} has no revalidate segment value`);
-      assert.equal(
-        Number(match[1]),
-        CATALOG_REVALIDATE_SECONDS,
-        `${route} revalidate drifted from CATALOG_REVALIDATE_SECONDS`,
-      );
-    }
-
-    // Personalized routes never share the catalog window.
+  /* Under Cache Components a route has no revalidate window: catalog
+   * freshness is the data layer's (`unstable_cache` on
+   * `CATALOG_REVALIDATE_SECONDS`), and a route that blocks says so with
+   * `instant = false`. */
+  it("keeps catalog freshness in the data layer and blocking routes explicit", async () => {
     for (const route of [
-      "src/app/[locale]/cart/page.tsx",
-      "src/app/[locale]/account/orders/[orderId]/page.tsx",
+      "src/app/[mode]/[locale]/page.tsx",
+      "src/app/[mode]/[locale]/shop/[collectionHandle]/page.tsx",
+      "src/app/[mode]/[locale]/products/[productHandle]/page.tsx",
+      "src/app/[mode]/[locale]/cart/page.tsx",
+      "src/app/[mode]/[locale]/account/orders/[orderId]/page.tsx",
     ]) {
-      const personalized = await readFile(
-        path.join(process.cwd(), route),
-        "utf8",
+      const source = await readFile(path.join(process.cwd(), route), "utf8");
+      assert.doesNotMatch(
+        source,
+        /export const (revalidate|dynamic|fetchCache|runtime)\b/,
+        route,
       );
-      assert.match(personalized, /export const dynamic = "force-dynamic";/);
-      assert.match(personalized, /export const fetchCache = "force-no-store";/);
-      assert.doesNotMatch(personalized, /export const revalidate/);
     }
+    for (const route of [
+      "src/app/[mode]/[locale]/cart/page.tsx",
+      "src/app/[mode]/[locale]/account/orders/[orderId]/page.tsx",
+    ]) {
+      const source = await readFile(path.join(process.cwd(), route), "utf8");
+      assert.match(source, /export const instant = false;/, route);
+    }
+    assert.equal(CATALOG_REVALIDATE_SECONDS, 3600);
   });
 });
 

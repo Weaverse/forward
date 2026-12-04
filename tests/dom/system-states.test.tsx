@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it } from "vite-plus/test";
 
-import ErrorPage from "@/app/[locale]/error";
+import ErrorPage from "@/app/[mode]/[locale]/error";
 import { renderWithCart as render } from "./harness";
 
 describe("system states", () => {

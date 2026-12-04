@@ -8,6 +8,7 @@ const sdk = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/cache", () => ({ cacheLife: () => {} }));
 vi.mock("@/lib/weaverse/env", () => ({
   readWeaverseConfig: () => ({ projectId: "project", sdkEnv: {} }),
 }));
@@ -18,14 +19,19 @@ vi.mock("@weaverse/hydrogen/next/server", () => ({
   createWeaverseNextServerClient: sdk.createClient,
 }));
 
-const { loadWeaversePage } = await import("@/lib/weaverse/server");
+const { loadWeaversePage, loadWeaverseThemeSettings } =
+  await import("@/lib/weaverse/server");
 
 let call = 0;
 /* A distinct pathname per call keeps React's `cache()` from sharing results
  * between cases. */
 function load() {
   call += 1;
-  return loadWeaversePage({ type: "CUSTOM", pathname: `/page-${call}` });
+  return loadWeaversePage({
+    type: "CUSTOM",
+    mode: "studio",
+    pathname: `/page-${call}`,
+  });
 }
 
 function page(id: string, extra: Record<string, unknown> = {}) {
@@ -80,5 +86,56 @@ describe("loadWeaversePage", () => {
     const assigned = page("fallback-sale");
     sdk.loadPage.mockResolvedValue(assigned);
     await expect(load()).resolves.toBe(assigned);
+  });
+});
+
+describe("loadWeaversePage in live mode", () => {
+  beforeEach(() => {
+    sdk.createClient.mockReset();
+    sdk.createClient.mockReturnValue({ loadPage: sdk.loadPage });
+    sdk.loadPage.mockReset();
+    sdk.loadPage.mockResolvedValue(page("live"));
+  });
+
+  it("never reads the query, so the route can prerender", async () => {
+    const query = Promise.reject(new Error("the query was read"));
+    query.catch(() => {});
+    await expect(
+      loadWeaversePage({
+        type: "INDEX",
+        mode: "live",
+        pathname: "/",
+        searchParams: query,
+      }),
+    ).resolves.toEqual(page("live"));
+  });
+
+  it("reads the page for the public origin, with no visitor headers", async () => {
+    vi.stubEnv("PUBLIC_SITE_URL", "https://shop.example.com");
+    try {
+      await loadWeaversePage({ type: "INDEX", mode: "live", pathname: "/" });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    const [options] = sdk.createClient.mock.calls[0] ?? [];
+    const { requestContext } = options as {
+      requestContext: { url: string; headers: Headers };
+    };
+    expect(requestContext.url).toBe("https://shop.example.com/");
+    expect(requestContext.headers.get("user-agent")).toBeNull();
+    expect(requestContext.headers.get("cookie")).toBeNull();
+  });
+});
+
+describe("loadWeaverseThemeSettings", () => {
+  it("answers null for a failed read, so the fallback is never cached", async () => {
+    const loadThemeSettings = vi.fn().mockResolvedValue({
+      theme: {},
+      _error: "Weaverse unavailable",
+      _loadFailed: true,
+    });
+    sdk.createClient.mockReset();
+    sdk.createClient.mockReturnValue({ loadThemeSettings });
+    await expect(loadWeaverseThemeSettings()).resolves.toBeNull();
   });
 });

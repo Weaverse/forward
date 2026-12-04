@@ -87,13 +87,14 @@ test.describe("locale routing", () => {
 });
 
 test.describe("unknown locale prefix", () => {
-  test.use({
-    expectedProblem:
-      /^(?:http 404: |console\.error: Failed to load resource: the server responded with a status of 404)/,
-  });
-
   test("answers an unknown prefix as a missing page", async ({ page }) => {
+    /* The shell streams before the route can call `notFound()`, so the
+     * status is 200 and the page carries `noindex`. */
     const response = await page.goto("/xx-yy/shop");
-    expect(response?.status()).toBe(404);
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex",
+    );
   });
 });

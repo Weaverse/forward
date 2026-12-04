@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { connection } from "next/server";
 
 import { findShopifyRedirect, STOREFRONT_URL_HEADER } from "./shopify-routes";
 
@@ -9,11 +10,14 @@ import { findShopifyRedirect, STOREFRONT_URL_HEADER } from "./shopify-routes";
  * store's own URL redirects.
  *
  * Routes call this where they would call `notFound()`, so ordinary pages never
- * pay for the lookup. It is not done in `not-found.tsx`: Next renders that
- * boundary with the 404 status already set, so a redirect there only happens
- * in the browser.
+ * pay for the lookup. With Cache Components the route's shell has already
+ * streamed with a 200 by then, so the redirect happens in the browser and a
+ * miss renders the `noindex` not-found page.
  */
 export async function shopifyRedirectOrNotFound(): Promise<never> {
+  /* The lookup is request-time: Hydrogen's client reads the clock and
+   * `crypto.randomUUID()`, which a prerender rejects. */
+  await connection();
   const url = (await headers()).get(STOREFRONT_URL_HEADER);
   const target = url === null ? null : await findShopifyRedirect(url);
   if (target === null) notFound();

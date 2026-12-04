@@ -9,6 +9,12 @@ import {
 } from "./src/lib/storefront/image-source";
 
 const nextConfig: NextConfig = {
+  /* Cache Components: data is request-time unless it is cached with
+   * `"use cache"`, and each route prerenders a shell around its request-time
+   * parts. Partial Prefetching is set explicitly, as Next.js asks; both
+   * become the default in the next major release. */
+  cacheComponents: true,
+  partialPrefetching: true,
   /* The theme version Weaverse Studio shows, inlined at build time so the
    * browser never receives the rest of package.json. */
   env: { THEME_VERSION: packageJson.version },

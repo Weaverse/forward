@@ -32,9 +32,9 @@ describe("normalizeAppRoutePattern", () => {
   });
 
   it("drops the locale segment the proxy serves routes under", () => {
-    assert.equal(normalizeAppRoutePattern("/[locale]/page"), "/");
+    assert.equal(normalizeAppRoutePattern("/[mode]/[locale]/page"), "/");
     assert.equal(
-      normalizeAppRoutePattern("/[locale]/shop/[collectionHandle]/page"),
+      normalizeAppRoutePattern("/[mode]/[locale]/shop/[collectionHandle]/page"),
       "/shop/[collectionHandle]",
     );
     assert.equal(
@@ -139,8 +139,9 @@ describe("route contract shape", () => {
     );
   });
 
-  it("defines an unknown-path 404 smoke outside the route contract", () => {
-    assert.equal(NOT_FOUND_SMOKE.expectedStatus, 404);
+  it("defines an unknown-path not-found smoke outside the route contract", () => {
+    assert.equal(NOT_FOUND_SMOKE.expectedStatus, 200);
+    assert.equal(NOT_FOUND_SMOKE.notFound, true);
     assert.equal(NOT_FOUND_SMOKE.expectedContentType, "text/html");
     assert.ok(
       !ROUTE_CONTRACT.some((route) => route.pattern === NOT_FOUND_SMOKE.path),
@@ -161,7 +162,11 @@ describe("route contract shape", () => {
       ],
     );
     for (const smoke of DYNAMIC_NOT_FOUND_SMOKES) {
-      assert.equal(smoke.expectedStatus, 404);
+      /* Account paths are refused by the proxy; every other handle renders
+       * the not-found page after the shell. */
+      const account = smoke.path.startsWith("/account/");
+      assert.equal(smoke.expectedStatus, account ? 404 : 200);
+      assert.equal(smoke.notFound, account ? undefined : true);
       assert.equal(smoke.expectedContentType, "text/html");
     }
   });
