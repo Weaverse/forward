@@ -12,8 +12,8 @@ import { DEFAULT_LOCALE, parseLocale } from "@/lib/i18n/locales";
 import { translatedMetadata } from "@/lib/i18n/translator";
 import { ShopifyCartView } from "./shopify-cart-view";
 
-/* Personal to the shopper's session, so it renders per request and blocks
- * rather than streaming a shell first. */
+/* Personal to the shopper's session, so it renders per request, and the
+ * route opts out of instant-navigation validation. */
 export const instant = false;
 
 export function generateMetadata({

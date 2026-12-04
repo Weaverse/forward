@@ -20,8 +20,8 @@ import {
 /*
  * Order, paging and filters are query state, read at request time, and the
  * catalog sections read the query in the browser too. The route renders per
- * request and blocks rather than streaming a shell; the catalog and Weaverse
- * reads it makes are cached.
+ * request and opts out of instant-navigation validation; the catalog and
+ * Weaverse reads it makes are cached.
  */
 export const instant = false;
 

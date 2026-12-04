@@ -13,8 +13,8 @@ import { routeLocale } from "@/lib/i18n/route-locale";
 import { getTranslator, translatedMetadata } from "@/lib/i18n/translator";
 import { eyebrow, sectionHeading } from "@/lib/presentation/variants";
 
-/* Personal to the shopper's session, so it renders per request and blocks
- * rather than streaming a shell first. */
+/* Personal to the shopper's session, so it renders per request, and the
+ * route opts out of instant-navigation validation. */
 export const instant = false;
 
 export function generateMetadata({
