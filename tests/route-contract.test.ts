@@ -169,7 +169,7 @@ describe("route contract shape", () => {
   it("checks resource response media types", () => {
     assert.deepEqual(
       RESOURCE_ROUTES.map((route) => route.smoke.expectedContentType),
-      ["text/plain", "application/xml"],
+      ["text/plain", "application/xml", "text/markdown", "text/markdown"],
     );
   });
 

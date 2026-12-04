@@ -294,6 +294,26 @@ export const RESOURCE_ROUTES: readonly RouteContractEntry[] = [
       expectedContentType: "application/xml",
     },
   },
+  {
+    pattern: "/agents.md",
+    label: "Agent instructions",
+    category: "resource",
+    smoke: {
+      path: "/agents.md",
+      expectedStatus: 200,
+      expectedContentType: "text/markdown",
+    },
+  },
+  {
+    pattern: "/llms.txt",
+    label: "LLM instructions",
+    category: "resource",
+    smoke: {
+      path: "/llms.txt",
+      expectedStatus: 200,
+      expectedContentType: "text/markdown",
+    },
+  },
 ] as const;
 
 export const ROUTE_CONTRACT: readonly RouteContractEntry[] = [

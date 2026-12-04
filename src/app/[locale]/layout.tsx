@@ -115,6 +115,10 @@ export default async function RootLayout({
       )}
     >
       <head>
+        {/* Advertises the UCP profile `handleShopifyRoutes` serves, as Liquid
+         * storefronts do. Remove once `ShopifyScripts` renders it
+         * (Shopify/hydrogen#4154). */}
+        <link rel="ucp" href="/.well-known/ucp" />
         <ShopifyScripts
           cartPath={localizePath("/cart", locale)}
           analytics={{
