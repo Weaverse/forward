@@ -253,6 +253,17 @@ async function checkStatus(smoke: RouteSmoke): Promise<void> {
     });
   }
 
+  if (
+    smoke.notFound === true &&
+    !body.includes('<meta name="robots" content="noindex"/>')
+  ) {
+    failures.push({
+      path: smoke.path,
+      expected: "the noindex not-found page",
+      actual: "no robots noindex meta",
+    });
+  }
+
   if (smoke.expectedContentType !== undefined) {
     const contentType = response.headers.get("content-type") ?? "";
     if (!contentType.toLowerCase().startsWith(smoke.expectedContentType)) {
@@ -325,6 +336,7 @@ async function checkStatus(smoke: RouteSmoke): Promise<void> {
   if (
     smoke.expectedStatus === 200 &&
     smoke.composed !== true &&
+    smoke.notFound !== true &&
     rendersHtml &&
     !body.includes("<h1")
   ) {

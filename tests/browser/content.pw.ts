@@ -87,16 +87,11 @@ test.describe("content routes", () => {
 });
 
 test.describe("system route", () => {
-  test.use({
-    expectedProblem:
-      /^(?:http 404: |console\.error: Failed to load resource: the server responded with a status of 404)/,
-  });
-
   test("keeps the 404 actions accessible and inside the viewport", async ({
     page,
   }) => {
     const response = await page.goto("/__phase-2f-missing__");
-    expect(response?.status()).toBe(404);
+    expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "This trail ends here.",
     );

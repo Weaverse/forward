@@ -85,17 +85,18 @@ test.describe("account state probe", () => {
 });
 
 test.describe("unknown routes", () => {
-  test.use({
-    expectedProblem:
-      /^(?:http 404: |console\.error: Failed to load resource: the server responded with a status of 404)/,
-  });
-
-  test("answers an accessible 404 without breaking the shell", async ({
+  test("answers an accessible not-found page without breaking the shell", async ({
     page,
   }) => {
     const response = await page.goto("/__forward-missing__");
 
-    expect(response?.status()).toBe(404);
+    /* The shell streams before the route can call `notFound()`, so the
+     * status is 200 and the page carries `noindex`. */
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex",
+    );
     await expect(page.getByRole("banner")).toHaveCount(1);
     await expect(page.getByRole("contentinfo")).toHaveCount(1);
     await expect(page.getByRole("heading").first()).toBeVisible();
