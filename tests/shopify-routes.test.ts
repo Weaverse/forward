@@ -65,7 +65,13 @@ describe("Shopify routes in the proxy", () => {
   });
 
   it("passes route handlers and files through unlocalized", async () => {
-    for (const path of ["/api/cart", "/robots.txt", "/icon.svg"]) {
+    for (const path of [
+      "/api/cart",
+      "/robots.txt",
+      "/agents.md",
+      "/llms.txt",
+      "/icon.svg",
+    ]) {
       const response = await proxy(request(path));
 
       assert.equal(response.headers.get("x-middleware-next"), "1", path);
