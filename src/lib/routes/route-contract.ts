@@ -449,10 +449,11 @@ export function normalizeAppRoutePattern(manifestKey: string): string | null {
   if (pathSegments.some((segment) => segment === "_not-found")) {
     return null;
   }
-  /* Rendered routes live under `app/[locale]/`; the proxy serves them at the
-   * locale-free path the contract names, so the segment is not part of it. */
-  if (pathSegments[0] === "[locale]") {
-    pathSegments.shift();
+  /* Rendered routes live under `app/[mode]/[locale]/`; the proxy serves them
+   * at the mode- and locale-free path the contract names, so neither segment
+   * is part of it. */
+  if (pathSegments[0] === "[mode]" && pathSegments[1] === "[locale]") {
+    pathSegments.splice(0, 2);
   }
   return `/${pathSegments.join("/")}`;
 }

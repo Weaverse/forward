@@ -3,9 +3,6 @@ import { createWeaverseNextRevalidateHandler } from "@weaverse/hydrogen/next/ser
 
 import { revalidateServerClient } from "@/lib/weaverse/server";
 
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
-
 /**
  * Per-item Studio revalidation.
  *

@@ -205,7 +205,7 @@ describe("Studio integration surface", () => {
   });
 
   it("mounts the Studio bridge script in the document body", async () => {
-    const layout = await read("src/app/[locale]/layout.tsx");
+    const layout = await read("src/app/[mode]/[locale]/layout.tsx");
 
     assert.match(layout, /<WeaverseNextStudioConnect \/>/);
     const bodyIndex = layout.indexOf("<body");
@@ -216,14 +216,20 @@ describe("Studio integration surface", () => {
     );
   });
 
-  it("forwards searchParams and pathname from the custom-page route", async () => {
+  it("forwards the render mode, searchParams and pathname from the custom-page route", async () => {
     /* Design mode is detected from the query Studio puts on the iframe URL,
-     * and CUSTOM pages resolve by path, so both are load-bearing. */
-    const source = await read("src/app/[locale]/[...slug]/page.tsx");
+     * the proxy's mode segment decides whether that query is read, and
+     * CUSTOM pages resolve by path, so all three are load-bearing. */
+    const source = await read("src/app/[mode]/[locale]/[...slug]/page.tsx");
 
     assert.match(
       source,
-      /searchParams: await props\.searchParams/,
+      /mode: await routeRenderMode\(props\.params\)/,
+      "without the mode a Studio request renders the cached published page",
+    );
+    assert.match(
+      source,
+      /searchParams: props\.searchParams/,
       "without searchParams the route silently renders published mode",
     );
     assert.match(source, /pathname,/);

@@ -32,9 +32,9 @@ describe("normalizeAppRoutePattern", () => {
   });
 
   it("drops the locale segment the proxy serves routes under", () => {
-    assert.equal(normalizeAppRoutePattern("/[locale]/page"), "/");
+    assert.equal(normalizeAppRoutePattern("/[mode]/[locale]/page"), "/");
     assert.equal(
-      normalizeAppRoutePattern("/[locale]/shop/[collectionHandle]/page"),
+      normalizeAppRoutePattern("/[mode]/[locale]/shop/[collectionHandle]/page"),
       "/shop/[collectionHandle]",
     );
     assert.equal(

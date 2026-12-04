@@ -411,20 +411,18 @@ describe("disabled account configuration", () => {
 });
 
 describe("account route segment configuration", () => {
-  it("keeps every account page dynamic, no-store, and never statically enumerated", async () => {
+  it("keeps every account page blocking and never statically enumerated", async () => {
     for (const route of [
-      "src/app/[locale]/account/page.tsx",
-      "src/app/[locale]/account/orders/page.tsx",
-      "src/app/[locale]/account/orders/[orderId]/page.tsx",
-      "src/app/[locale]/account/addresses/page.tsx",
+      "src/app/[mode]/[locale]/account/page.tsx",
+      "src/app/[mode]/[locale]/account/orders/page.tsx",
+      "src/app/[mode]/[locale]/account/orders/[orderId]/page.tsx",
+      "src/app/[mode]/[locale]/account/addresses/page.tsx",
     ]) {
       const source = await readFile(path.join(process.cwd(), route), "utf8");
-      assert.match(source, /export const dynamic = "force-dynamic";/, route);
-      assert.match(
-        source,
-        /export const fetchCache = "force-no-store";/,
-        route,
-      );
+      /* The session makes every account page request-time; Cache Components
+       * rejects the old `dynamic` / `fetchCache` segment configs. */
+      assert.match(source, /export const instant = false;/, route);
+      assert.doesNotMatch(source, /export const (dynamic|fetchCache)\b/, route);
       assert.doesNotMatch(source, /generateStaticParams/, route);
       assert.doesNotMatch(source, /export const revalidate/, route);
       assert.doesNotMatch(source, /dynamicParams/, route);

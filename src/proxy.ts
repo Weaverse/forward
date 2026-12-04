@@ -8,11 +8,13 @@
  * through. Route handlers under `/api` and files are never localized.
  *
  * Next runs `proxy.ts` before App Router routing. Every rendered route lives in
- * `app/[locale]/`, and the default locale never appears in a URL:
+ * `app/[mode]/[locale]/`, and the default locale never appears in a URL:
  * `/en-us/*` redirects to the unprefixed path, a known non-default prefix is
- * served as it is, and everything else is rewritten under `/en-us`. The locale
- * of the page is recorded in a cookie for request handlers that serve no page
- * of their own, like the cart endpoint.
+ * served under its own locale, and everything else under `/en-us`. Every page
+ * is rewritten under its render mode too (see `lib/weaverse/render-mode`):
+ * `live` for shoppers, `studio` when Weaverse Studio's query params are
+ * present. The locale of the page is recorded in a cookie for request handlers
+ * that serve no page of their own, like the cart endpoint.
  *
  * The account boundary is unchanged and matches on the locale-free path. When
  * the account tuple is absent every account request receives the same generic
@@ -56,6 +58,7 @@ import {
   STOREFRONT_URL_HEADER,
 } from "@/lib/routes/shopify-routes";
 import { applyContentSecurityPolicy } from "@/lib/security/content-security-policy";
+import { renderModeFor, splitRenderMode } from "@/lib/weaverse/render-mode";
 
 const CUSTOMER_ACCOUNT_PROTOCOL_METHODS = new Map<string, string>([
   [CUSTOMER_ACCOUNT_LOGIN_PATH, "GET"],
@@ -162,7 +165,12 @@ function createAccountStorefrontContext(
   };
 }
 
-/** The response that sends a page request on to its locale's route. */
+/**
+ * The response that sends a page request on to its route, under its render
+ * mode and locale: `/de-de/shop` → `/live/de-de/shop`, and `/shop` →
+ * `/live/en-us/shop`. Studio's query params select `/studio/…` instead, so
+ * only Studio requests read the query to load Weaverse content.
+ */
 function routeResponse(
   request: NextRequest,
   route: Exclude<LocaleRoute, { kind: "redirect" }>,
@@ -171,22 +179,35 @@ function routeResponse(
   /* A policy the shopper sends must never supply the nonce Next renders with. */
   headers.delete("content-security-policy");
   headers.delete("content-security-policy-report-only");
-  /* The URL the shopper asked for, for `not-found`'s Shopify redirects. A
-   * request this proxy rewrote comes back without its `/en-us` prefix. */
+  /* The URL the shopper asked for, for `not-found`'s Shopify redirects. */
   const storefrontUrl = request.nextUrl.clone();
-  if (request.headers.has(LOCALE_REWRITE_HEADER)) {
-    storefrontUrl.pathname = route.path;
-  }
-  headers.set(STOREFRONT_URL_HEADER, storefrontUrl.toString());
-  if (route.kind === "serve") {
+  if (isRewrittenPage(request)) {
+    /* A request this proxy rewrote comes back under its mode and locale. */
+    storefrontUrl.pathname = localizePath(route.path, route.locale);
+    headers.set(STOREFRONT_URL_HEADER, storefrontUrl.toString());
     return NextResponse.next({ request: { headers } });
   }
+  headers.set(STOREFRONT_URL_HEADER, storefrontUrl.toString());
+  const localized =
+    route.kind === "rewrite" ? route.target : request.nextUrl.pathname;
   const url = request.nextUrl.clone();
-  url.pathname = route.target;
+  url.pathname = `/${renderModeFor(request.nextUrl.searchParams)}${localized}`;
   /* Next can hand the rewritten request back through the proxy. The marker
-   * tells that pass the `/en-us` prefix is ours, not the shopper's. */
+   * tells that pass the mode and locale prefix are ours, not the shopper's. */
   headers.set(LOCALE_REWRITE_HEADER, route.locale);
   return NextResponse.rewrite(url, { request: { headers } });
+}
+
+/**
+ * A request this proxy already rewrote: it carries the marker and its path
+ * starts with a mode. The marker alone proves nothing, since a client can
+ * send it; without a mode the path is routed as an ordinary request.
+ */
+function isRewrittenPage(request: NextRequest): boolean {
+  return (
+    request.headers.has(LOCALE_REWRITE_HEADER) &&
+    splitRenderMode(request.nextUrl.pathname).mode !== null
+  );
 }
 
 /**
@@ -288,8 +309,8 @@ function isAccountPath(path: string): boolean {
 /** The route for this request; a request this proxy rewrote is served as is. */
 function requestRoute(request: NextRequest): LocaleRoute {
   const { pathname } = request.nextUrl;
-  if (request.headers.has(LOCALE_REWRITE_HEADER)) {
-    const { locale, path } = splitLocale(pathname);
+  if (isRewrittenPage(request)) {
+    const { locale, path } = splitLocale(splitRenderMode(pathname).path);
     if (locale !== null) {
       return { kind: "serve", locale, path };
     }

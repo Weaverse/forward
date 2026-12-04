@@ -84,11 +84,22 @@ describe("Shopify routes in the proxy", () => {
 
     assert.equal(
       new URL(response.headers.get("x-middleware-rewrite") ?? "").pathname,
-      "/en-us/admin",
+      "/live/en-us/admin",
     );
     assert.equal(
       response.headers.get("x-middleware-request-x-storefront-url"),
       `${ORIGIN}/admin?x=1`,
+    );
+  });
+
+  it("renders a Studio request in studio mode", async () => {
+    const response = await proxy(
+      request("/de-de/shop?weaverseProjectId=p&isDesignMode=true"),
+    );
+
+    assert.equal(
+      new URL(response.headers.get("x-middleware-rewrite") ?? "").pathname,
+      "/studio/de-de/shop",
     );
   });
 });

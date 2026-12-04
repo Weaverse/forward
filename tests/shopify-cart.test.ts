@@ -2,11 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "vite-plus/test";
 
 import {
-  dynamic as cartRouteDynamic,
-  fetchCache as cartRouteFetchCache,
   GET as cartRouteGet,
   POST as cartRoutePost,
-  runtime as cartRouteRuntime,
 } from "../src/app/api/cart/route.ts";
 import { toHydrogenProductInput } from "../src/lib/cart/shopify-cart-react.tsx";
 import {
@@ -235,10 +232,9 @@ describe("Shopify cart request boundary", () => {
 });
 
 describe("Next Shopify cart route contract", () => {
-  it("keeps personalized route config and exposes both HTTP method handlers", () => {
-    assert.equal(cartRouteDynamic, "force-dynamic");
-    assert.equal(cartRouteFetchCache, "force-no-store");
-    assert.equal(cartRouteRuntime, "nodejs");
+  /* Under Cache Components a handler that reads its request is request-time
+   * on its own; the route needs no segment config to stay uncached. */
+  it("exposes both HTTP method handlers", () => {
     assert.equal(typeof cartRouteGet, "function");
     assert.equal(typeof cartRoutePost, "function");
   });

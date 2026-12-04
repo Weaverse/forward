@@ -14,6 +14,10 @@
  * request) throws instead, so the route renders its error boundary with a 5xx
  * rather than telling crawlers the page is gone. A page that exists renders
  * exactly as authored — an empty template renders empty.
+ *
+ * Shoppers get published content through `"use cache"` (`live` mode), so live
+ * routes prerender. Studio requests (`studio` mode, see `./render-mode`) read
+ * the query and load at request time, never through that cache.
  */
 
 import "server-only";
@@ -29,10 +33,13 @@ import type {
   WeaverseNextThemeSettingsResponse,
 } from "@weaverse/hydrogen/next/server";
 import { createWeaverseNextServerClient } from "@weaverse/hydrogen/next/server";
+import { cacheLife } from "next/cache";
 import { headers } from "next/headers";
 import { cache } from "react";
 import { DEFAULT_LOCALE, type LocaleId } from "@/lib/i18n/locales";
+import { siteBaseUrl } from "@/lib/routes/site";
 import { readWeaverseConfig } from "./env";
+import type { RenderMode } from "./render-mode";
 import {
   buildRequestContext,
   type SearchParams,
@@ -56,7 +63,13 @@ export interface LoadWeaversePageOptions {
    * to the home page.
    */
   pathname: string;
-  searchParams?: SearchParams;
+  /**
+   * The route's render mode. `live` loads the published page through the
+   * cache and never reads the query; `studio` reads it at request time.
+   */
+  mode: RenderMode;
+  /** The route's query. Read only in `studio` mode. */
+  searchParams?: Promise<SearchParams> | SearchParams;
   /** The request's market. Defaults to the store's default locale. */
   locale?: LocaleId;
 }
@@ -118,13 +131,17 @@ async function createServerClient(
  * unconfigured or the Builder may hold no page for this route. Routes answer
  * it with `notFound()`. An upstream failure rejects (see the module note).
  */
-export function loadWeaversePage({
+export async function loadWeaversePage({
   handle,
   locale = DEFAULT_LOCALE,
+  mode,
   pathname,
   searchParams,
   type,
 }: LoadWeaversePageOptions): Promise<WeaverseNextLoaderData | null> {
+  if (mode === "live") {
+    return loadPublishedPage(type, handle, pathname, locale);
+  }
   /* `cache()` matches arguments by identity, so the query travels as its
    * serialized string: a route's page and `generateMetadata` then share one
    * Builder call per request. */
@@ -132,9 +149,68 @@ export function loadWeaversePage({
     type,
     handle,
     pathname,
-    toSearchParams(searchParams).toString(),
+    toSearchParams(await searchParams).toString(),
     locale,
   );
+}
+
+/**
+ * A published page, cached for every shopper of a market, so a live route
+ * prerenders with its content.
+ *
+ * The request is not an input: the page is read for the storefront's public
+ * origin, with no query and no visitor headers. A publish in Studio shows
+ * within the `minutes` profile's revalidation window. A failed load throws
+ * and is not cached; a missing page is cached as `null`, like any result.
+ */
+async function loadPublishedPage(
+  type: PageType,
+  handle: string | undefined,
+  pathname: string,
+  locale: LocaleId,
+): Promise<WeaverseNextLoaderData | null> {
+  "use cache";
+  cacheLife("minutes");
+  const client = createClient(
+    buildRequestContext({
+      headers: publishedRequestHeaders(),
+      page: { handle, type },
+      pathname,
+      locale,
+    }),
+  );
+  if (client === null) {
+    return null;
+  }
+  return publishedPage(await client.loadPage({ handle, type }));
+}
+
+/**
+ * The headers of a cached read: the public origin, so Weaverse attributes
+ * the read to the storefront's own domain, and nothing about the visitor.
+ */
+function publishedRequestHeaders(): Headers {
+  const origin = new URL(siteBaseUrl());
+  return new Headers({
+    host: origin.host,
+    "x-forwarded-proto": origin.protocol.slice(0, -1),
+  });
+}
+
+/** The page to render, or `null` when the route has none. */
+function publishedPage(
+  page: WeaverseNextLoaderData | null | undefined,
+): WeaverseNextLoaderData | null {
+  if (page === null || page === undefined) {
+    return null;
+  }
+  /* The SDK answers with a placeholder page when a route has no real
+   * composition yet. On the storefront that is "no page"; in Studio it is
+   * the empty canvas the merchant composes into, so it renders there. */
+  if (page.isFallback === true && page.configs?.isDesignMode !== true) {
+    return null;
+  }
+  return page;
 }
 
 const loadPageOnce = cache(
@@ -154,17 +230,7 @@ const loadPageOnce = cache(
     if (client === null) {
       return null;
     }
-    const page = await client.loadPage({ handle, type });
-    if (page === null || page === undefined) {
-      return null;
-    }
-    /* The SDK answers with a placeholder page when a route has no real
-     * composition yet. On the storefront that is "no page"; in Studio it is
-     * the empty canvas the merchant composes into, so it renders there. */
-    if (page.isFallback === true && page.configs?.isDesignMode !== true) {
-      return null;
-    }
-    return page;
+    return publishedPage(await client.loadPage({ handle, type }));
   },
 );
 
@@ -210,30 +276,40 @@ export function weaverseProjectId(): string | null {
 }
 
 /**
- * Loads published-mode theme settings once per request.
+ * The published theme settings of a market, or `null` when Weaverse is not
+ * configured or the read fails.
  *
- * Memoized with React `cache()` so the root layout and any metadata function
- * share a single fetch per request. This adds no cross-request caching, so
- * design-mode reads — which the SDK forces to `no-store` — stay fresh.
+ * Studio never needs a request-time read here: its theme edits reach the page
+ * through the Studio runtime in the browser, not through this load.
  */
-export const loadWeaverseThemeSettings = cache(
-  async (
-    locale: LocaleId = DEFAULT_LOCALE,
-  ): Promise<WeaverseNextThemeSettingsResponse | null> => {
-    try {
-      const client = await createServerClient(
-        "/",
-        undefined,
-        undefined,
-        locale,
-      );
-      if (client === null) {
-        return null;
-      }
-      const theme = await client.loadThemeSettings();
-      return theme ?? null;
-    } catch {
-      return null;
-    }
-  },
-);
+export async function loadWeaverseThemeSettings(
+  locale: LocaleId = DEFAULT_LOCALE,
+): Promise<WeaverseNextThemeSettingsResponse | null> {
+  try {
+    return await loadPublishedThemeSettings(locale);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cached for every shopper of a market, so the root layout prerenders. A
+ * failed read throws, so it is not cached and the next request retries.
+ */
+async function loadPublishedThemeSettings(
+  locale: LocaleId,
+): Promise<WeaverseNextThemeSettingsResponse | null> {
+  "use cache";
+  cacheLife("minutes");
+  const client = createClient(
+    buildRequestContext({
+      headers: publishedRequestHeaders(),
+      pathname: "/",
+      locale,
+    }),
+  );
+  if (client === null) {
+    return null;
+  }
+  return (await client.loadThemeSettings()) ?? null;
+}

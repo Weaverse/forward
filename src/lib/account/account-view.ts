@@ -15,6 +15,7 @@ import {
 } from "@shopify/hydrogen/customer-account";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import {
   DEFAULT_LOCALE,
   type LocaleId,
@@ -351,6 +352,9 @@ export async function readAccountSession(options: {
   if (runtime === null) {
     notFound();
   }
+  /* Request-time, never prerendered: Hydrogen's client reads the clock and
+   * `crypto.randomUUID()`, which a prerender rejects. */
+  await connection();
   const requestHeaders = await headers();
   const requestContext = createShopifyRequestContext({
     request: {

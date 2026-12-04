@@ -7,7 +7,7 @@ import { DEFAULT_LOCALE, type LocaleId, splitLocale } from "./locales";
  *   without it, so each page has one URL.
  * - A known non-default prefix is served as it is.
  * - Anything else is the default locale; it is rewritten under `/en-us` so it
- *   resolves in `app/[locale]/` while the URL stays unprefixed.
+ *   resolves in `app/[mode]/[locale]/` while the URL stays unprefixed.
  *
  * `path` is always the locale-free path, which is what the account boundary
  * and the protocol paths match on.

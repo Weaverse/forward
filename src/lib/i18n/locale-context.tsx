@@ -4,6 +4,8 @@ import { LocaleProvider as HydrogenLocaleProvider } from "@shopify/hydrogen/reac
 import { usePathname as useNextPathname } from "next/navigation";
 import { createContext, type ReactNode, useContext } from "react";
 
+import { splitRenderMode } from "@/lib/weaverse/render-mode";
+
 import {
   DEFAULT_LOCALE,
   type LocaleId,
@@ -44,10 +46,21 @@ export function useLocale(): LocaleId {
 /**
  * The pathname as the shopper sees it. On the server Next reports the
  * proxy's rewrite target, so the default market's `/shop` reads as
- * `/en-us/shop` until hydration; its prefix never belongs in a URL.
+ * `/live/en-us/shop` until hydration. The render mode never belongs in a URL,
+ * and neither does the default market's prefix.
  */
 export function usePathname(): string {
-  const pathname = useNextPathname();
+  const pathname = withoutRenderMode(useNextPathname());
   const { locale, path } = splitLocale(pathname);
   return locale === DEFAULT_LOCALE ? path : pathname;
+}
+
+/**
+ * The path without the proxy's mode segment. A rewrite target always puts a
+ * locale after the mode, so a custom page a merchant named `/live` keeps its
+ * path.
+ */
+function withoutRenderMode(pathname: string): string {
+  const { mode, path } = splitRenderMode(pathname);
+  return mode !== null && splitLocale(path).locale !== null ? path : pathname;
 }
