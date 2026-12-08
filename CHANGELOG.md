@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026.12.8
+
+- [breaking] Forward runs on Next.js Cache Components. Page routes move from `src/app/[locale]/` to `src/app/[mode]/[locale]/`, and the route options `revalidate`, `dynamic`, `fetchCache` and `runtime` no longer build: storefronts with their own routes need to move them and drop those options. A missing page now answers 200 with `noindex` instead of 404, and Shopify URL redirects happen in the browser instead of as a 301/308. Redirects made in the proxy, such as `/collections/all` to `/shop`, keep their status (#180)
+- [feature] Published Weaverse pages and theme settings are cached and shared between visitors, and the home page is prerendered for every market. Changes published in Studio go live without a rebuild, after the cached copy refreshes (every minute, on the next visit). Weaverse Studio still renders each request (#180)
+- [feature] The store's agent instructions are served at `/agents.md` and `/llms.txt`, and every page advertises the store's UCP profile with `<link rel="ucp">` (#178)
+- [fix] Switching markets loads the full page, so Shopify's scripts, analytics and the cart use the new market's country, currency and path (#171)
+- [fix] Cart and predictive search requests carry the market's path prefix through Hydrogen's `LocaleProvider`, for example `/de-de/api/cart` (#171)
+- [fix] Account pages keep their own `Link` response header with Hydrogen 2026.10.4 (#171)
+- [fix] Weaverse receives its public environment from the SDK's `loadThemeSettings()` outside design mode too (#166)
+- [fix] Override `cross-spawn` to 7.1.2 for its Windows command injection advisories, and update `nanoid`, `source-map-js` and `ws`
+- Upgrade `@shopify/hydrogen` to 2026.10.4, `@weaverse/hydrogen` to 6.8.0, Next.js to 16.5.1, Vite+ to 1.9.0 and Bun to 1.4.5 (#171, #177)
+
 ## 2026.11.29
 
 - [breaking] Forward lists every product the store publishes: the catalog, `/shop`, collection pages, search, the sitemap and related products no longer require the `forward` tag, and product pages render untagged products. Stores that used the tag to hide products from the storefront need to unpublish them from the sales channel instead (#158)
