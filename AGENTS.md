@@ -97,10 +97,12 @@ from scaffolded copies).
 
 - The locale list is the `LOCALES` const in `src/lib/i18n/locales.ts`; a
   market is added there and nowhere else.
-- Rendered routes live under `src/app/[locale]/`. The default locale never
-  appears in a URL: `src/proxy.ts` 308-redirects `/en-us/*` to the unprefixed
-  path and rewrites unprefixed paths to `/en-us/*`. Route handlers, `robots`
-  and `sitemap` stay outside the segment.
+- Rendered routes live under `src/app/[mode]/[locale]/`. Neither the mode nor
+  the default locale appears in a URL: `src/proxy.ts` 308-redirects `/en-us/*`
+  to the unprefixed path, and rewrites every page to `/live/<locale>/*`, or to
+  `/studio/<locale>/*` when the request carries Weaverse Studio's query
+  (`src/lib/weaverse/render-mode.ts`). Route handlers, `robots` and `sitemap`
+  stay outside the segments.
 - Before markets, `src/proxy.ts` runs Hydrogen's `handleShopifyRoutes` on
   every request but Next's build output (`/.well-known/ucp`, `/checkout`,
   `/cart.js`, the Storefront API proxy, `?variant=` links). Never narrow its
