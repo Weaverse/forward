@@ -1,6 +1,6 @@
 {
   "name": "forward",
-  "version": "2026.11.29",
+  "version": "2026.12.8",
   "private": true,
   "packageManager": "bun@1.4.5",
   "type": "module",
