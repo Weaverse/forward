@@ -5,16 +5,18 @@
  * Shopify's `predictiveSearch` only matches in the buyer languages listed in
  * https://shopify.dev/docs/api/ajax/reference/predictive-search#supported-languages.
  * In any other language context (Japanese, for example) the Storefront API
- * answers with every result group empty and no error, while the full `search`
- * query still matches. A market cannot switch to a supported language either:
- * `@inContext` resolves the language against the market's own languages, so
- * `country: JP, language: EN` still runs as Japanese when the JP market only
- * offers Japanese.
+ * answers with every result group empty and no error. A market cannot switch
+ * to a supported language either: `@inContext` resolves the language against
+ * the market's own languages, so `country: JP, language: EN` still runs as
+ * Japanese when the JP market only offers Japanese.
  *
- * Such a market therefore searches in the default market, then re-reads every
- * result in its own context: titles, handles, images and prices are the
- * market's, and a result the market does not publish (or, when unavailable
- * products are hidden, does not sell) is dropped.
+ * The full `search` query has no such list and matches in those languages, so
+ * such a market searches with it, in its own context: Shopify returns only
+ * what the market publishes, with its prices and translations. `search` finds
+ * products, pages and articles; collections come from `collections(query:)`
+ * in the same request. The result keeps predictive search's shape, so the
+ * combobox reads it unchanged. `search` has no query suggestions, so that
+ * group stays empty.
  */
 
 import { gql } from "@shopify/hydrogen";
@@ -74,65 +76,109 @@ export function supportsPredictiveSearch(language: string): boolean {
   return PREDICTIVE_SEARCH_LANGUAGES.has(language.toUpperCase());
 }
 
-export const PREDICTIVE_SEARCH_MARKET_QUERY = gql(`
-  query ForwardPredictiveSearchMarket(
-    $ids: [ID!]!
+/*
+ * One `search` per result type, so each type gets its own limit the way
+ * predictive search's default `limitScope: EACH` does. `prefix: LAST` matches
+ * the word still being typed. Pages and articles fetch more candidates than
+ * the limit: `search` matches their body text, and `titleMatches` keeps only
+ * the ones whose title matches, as predictive search does.
+ */
+export const MARKET_SEARCH_QUERY = gql(`
+  query ForwardMarketSearch(
+    $term: String!
+    $limit: Int!
+    $editorialCandidates: Int!
+    $unavailableProducts: SearchUnavailableProductsType
+    $withProducts: Boolean!
+    $withCollections: Boolean!
+    $withPages: Boolean!
+    $withArticles: Boolean!
     $country: CountryCode
     $language: LanguageCode
   ) @inContext(country: $country, language: $language) {
-    nodes(ids: $ids) {
-      __typename
-      ... on Product {
-        id
-        title
-        handle
-        availableForSale
-        selectedOrFirstAvailableVariant(
-          selectedOptions: []
-          ignoreUnknownOptions: true
-          caseInsensitiveMatch: true
-        ) {
+    products: search(
+      query: $term
+      first: $limit
+      prefix: LAST
+      types: [PRODUCT]
+      unavailableProducts: $unavailableProducts
+    ) @include(if: $withProducts) {
+      nodes {
+        ... on Product {
+          __typename
           id
-          image {
-            url
-            altText
-            width
-            height
-          }
-          price {
-            amount
-            currencyCode
-          }
-        }
-      }
-      ... on Collection {
-        id
-        title
-        handle
-        image {
-          url
-          altText
-          width
-          height
-        }
-      }
-      ... on Page {
-        id
-        title
-        handle
-      }
-      ... on Article {
-        id
-        title
-        handle
-        blog {
+          title
           handle
+          trackingParameters
+          selectedOrFirstAvailableVariant(
+            selectedOptions: []
+            ignoreUnknownOptions: true
+            caseInsensitiveMatch: true
+          ) {
+            id
+            image {
+              url
+              altText
+              width
+              height
+            }
+            price { amount currencyCode }
+          }
         }
+      }
+    }
+    collections(first: $limit, query: $term) @include(if: $withCollections) {
+      nodes {
+        __typename
+        id
+        title
+        handle
+        trackingParameters
         image {
-          url
-          altText
-          width
-          height
+              url
+              altText
+              width
+              height
+            }
+      }
+    }
+    pages: search(
+      query: $term
+      first: $editorialCandidates
+      prefix: LAST
+      types: [PAGE]
+    )
+      @include(if: $withPages) {
+      nodes {
+        ... on Page {
+          __typename
+          id
+          title
+          handle
+          trackingParameters
+        }
+      }
+    }
+    articles: search(
+      query: $term
+      first: $editorialCandidates
+      prefix: LAST
+      types: [ARTICLE]
+    ) @include(if: $withArticles) {
+      nodes {
+        ... on Article {
+          __typename
+          id
+          title
+          handle
+          trackingParameters
+          blog { handle }
+          image {
+              url
+              altText
+              width
+              height
+            }
         }
       }
     }
@@ -140,70 +186,163 @@ export const PREDICTIVE_SEARCH_MARKET_QUERY = gql(`
 `);
 
 type Items = PredictiveSearchData["items"];
+type ResultType = "PRODUCT" | "COLLECTION" | "PAGE" | "ARTICLE";
 
-interface MarketNode {
-  id: string;
-  availableForSale?: boolean;
-  [field: string]: unknown;
-}
+const RESULT_TYPES: readonly ResultType[] = [
+  "PRODUCT",
+  "COLLECTION",
+  "PAGE",
+  "ARTICLE",
+];
+const UNAVAILABLE_PRODUCTS = ["HIDE", "LAST", "SHOW"] as const;
+const DEFAULT_LIMIT = 4;
+const MAX_LIMIT = 10;
+/** Pages and articles fetched before the title filter cuts them to the limit. */
+const EDITORIAL_CANDIDATES = 20;
 
-function marketItems<T extends { id: string }>(
-  items: T[],
-  nodes: Map<string, MarketNode>,
-  keep: (node: MarketNode) => boolean = () => true,
-): T[] {
-  return items.flatMap((item) => {
-    const node = nodes.get(item.id);
-    return node !== undefined && keep(node) ? [{ ...item, ...node }] : [];
-  });
+export interface MarketSearchOptions {
+  term: string;
+  limit: number;
+  types: ResultType[];
+  unavailableProducts: (typeof UNAVAILABLE_PRODUCTS)[number];
 }
 
 /**
- * The default market's predictive search results as the request's market sees
- * them. `storefrontClient` runs in that market; `hideUnavailable` drops the
- * products it does not sell. Query suggestions are search terms, not
- * resources, and pass through.
+ * Reads the parameters predictive search accepts and `search` can honour:
+ * `q`, `limit`, `types` and `unavailableProducts`. A `QUERY` type is accepted
+ * and yields nothing, since `search` has no suggestions. An unknown value
+ * throws, as Hydrogen's handler does.
  */
-export async function predictiveSearchInMarket(
-  data: PredictiveSearchData,
-  storefrontClient: StorefrontClient,
-  hideUnavailable: boolean,
-): Promise<PredictiveSearchData> {
-  const { products, collections, pages, articles, queries } = data.items;
-  const ids = [...products, ...collections, ...pages, ...articles].map(
-    (item) => item.id,
-  );
-  let nodes = new Map<string, MarketNode>();
-  if (ids.length > 0) {
-    const result = await storefrontClient.graphql(
-      PREDICTIVE_SEARCH_MARKET_QUERY,
-      { variables: { ids } },
-    );
-    if (result.errors) {
-      throw new Error(
-        `Shopify API errors: ${result.errors.map((error) => error.message).join(", ")}`,
-      );
+export function parseMarketSearchRequest(
+  request: Request,
+): MarketSearchOptions {
+  const params = new URL(request.url).searchParams;
+  const rawLimit = Number(params.get("limit")?.trim() || DEFAULT_LIMIT);
+  const limit = Number.isFinite(rawLimit)
+    ? Math.min(Math.max(Math.trunc(rawLimit), 1), MAX_LIMIT)
+    : DEFAULT_LIMIT;
+
+  const requested = params
+    .getAll("types")
+    .flatMap((value) => value.split(","))
+    .map((value) => value.trim())
+    .filter(Boolean);
+  for (const type of requested) {
+    if (type !== "QUERY" && !RESULT_TYPES.includes(type as ResultType)) {
+      throw new Error(`Invalid types value "${type}".`);
     }
-    nodes = new Map(
-      (result.data?.nodes ?? []).flatMap((node) =>
-        node != null && "id" in node ? [[node.id, node as MarketNode]] : [],
-      ),
+  }
+  const types =
+    requested.length === 0
+      ? [...RESULT_TYPES]
+      : RESULT_TYPES.filter((type) => requested.includes(type));
+
+  const unavailable = params.get("unavailableProducts") || "HIDE";
+  if (!UNAVAILABLE_PRODUCTS.includes(unavailable as never)) {
+    throw new Error(`Invalid unavailableProducts value "${unavailable}".`);
+  }
+
+  return {
+    term: (params.get("q") ?? "").trim(),
+    limit,
+    types,
+    unavailableProducts:
+      unavailable as MarketSearchOptions["unavailableProducts"],
+  };
+}
+
+/**
+ * Keeps the results whose title contains every word of the term. `search`
+ * matches page and article bodies, which predictive search ignores by
+ * default; without this, "shell" lists every page that mentions a shell.
+ * The titles are already in the market's language.
+ */
+function titleMatches<T extends { title: string }>(
+  results: T[],
+  term: string,
+  limit: number,
+): T[] {
+  const words = term.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  return results
+    .filter((result) => {
+      const title = result.title.toLocaleLowerCase();
+      return words.every((word) => title.includes(word));
+    })
+    .slice(0, limit);
+}
+
+function nodesOf<T>(connection: { nodes?: unknown[] } | null | undefined): T[] {
+  return (connection?.nodes ?? []).filter(
+    (node): node is T =>
+      node != null && typeof node === "object" && "id" in node,
+  );
+}
+
+/**
+ * Searches in the market `storefrontClient` runs in and returns the results
+ * in predictive search's shape.
+ */
+export async function searchInMarket(
+  storefrontClient: StorefrontClient,
+  { term, limit, types, unavailableProducts }: MarketSearchOptions,
+  signal?: AbortSignal,
+): Promise<PredictiveSearchData> {
+  const empty: Items = {
+    products: [],
+    collections: [],
+    pages: [],
+    articles: [],
+    queries: [],
+  };
+  if (term === "" || types.length === 0) {
+    return { term, total: 0, items: empty };
+  }
+
+  const result = await storefrontClient.graphql(MARKET_SEARCH_QUERY, {
+    variables: {
+      term,
+      limit,
+      editorialCandidates: EDITORIAL_CANDIDATES,
+      unavailableProducts,
+      withProducts: types.includes("PRODUCT"),
+      withCollections: types.includes("COLLECTION"),
+      withPages: types.includes("PAGE"),
+      withArticles: types.includes("ARTICLE"),
+    },
+    ...(signal ? { signal } : {}),
+  });
+  if (result.errors) {
+    throw new Error(
+      `Shopify API errors: ${result.errors.map((error) => error.message).join(", ")}`,
     );
   }
+
+  const data = (result.data ?? {}) as Record<
+    string,
+    { nodes?: unknown[] } | null | undefined
+  >;
   const items: Items = {
-    products: marketItems(
-      products,
-      nodes,
-      (node) => !hideUnavailable || node.availableForSale === true,
+    products: nodesOf<Items["products"][number]>(data.products),
+    collections: nodesOf<Items["collections"][number]>(data.collections),
+    pages: titleMatches(
+      nodesOf<Items["pages"][number]>(data.pages),
+      term,
+      limit,
     ),
-    collections: marketItems(collections, nodes),
-    pages: marketItems(pages, nodes),
-    articles: marketItems(articles, nodes),
-    queries,
+    articles: titleMatches(
+      nodesOf<Items["articles"][number]>(data.articles),
+      term,
+      limit,
+    ),
+    queries: [],
   };
   return {
-    term: data.term,
-    total: Object.values(items).reduce((total, list) => total + list.length, 0),
+    term,
+    total:
+      items.products.length +
+      items.collections.length +
+      items.pages.length +
+      items.articles.length,
     items,
   };
 }
