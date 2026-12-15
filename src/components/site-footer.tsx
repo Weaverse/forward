@@ -5,29 +5,17 @@ import { Wordmark } from "@/components/wordmark";
 import { getCustomerAccountRuntime } from "@/lib/account/customer-account";
 import { cn } from "@/lib/cn";
 import type { LocaleId } from "@/lib/i18n/locales";
-import type { TranslationKey } from "@/lib/i18n/static-content";
 import { T } from "@/lib/i18n/t";
 import { getTranslator } from "@/lib/i18n/translator";
-import { THEME_CUSTOM_PAGE_LINKS } from "@/lib/routes/route-contract";
 import { getStorefront } from "@/lib/storefront/data-source";
 import { VERIFIED_SOCIAL_LINKS } from "@/lib/storefront/integrations";
-
-/** The theme's own field-guide pages, labelled per market. */
-const FIELD_GUIDE_LABELS: Record<
-  (typeof THEME_CUSTOM_PAGE_LINKS)[number]["href"],
-  TranslationKey
-> = {
-  "/about": "footer.fieldGuidePages.about",
-  "/materials": "footer.fieldGuidePages.materials",
-  "/field-testing": "footer.fieldGuidePages.fieldTesting",
-};
 
 const FOOTER_COLUMN_CLASS =
   "[&>a]:flex [&>a]:min-h-9 [&>a]:items-center [&>a]:text-caption [&>a:hover]:text-signal [&>h2]:mt-0 [&>h2]:mb-3.75 [&>h2]:font-body [&>h2]:text-field-meta [&>h2]:text-text-dark-muted [&>h2]:tracking-field-meta [&>h2]:uppercase";
 
 /**
- * Shopify owns the menu columns; theme-owned custom pages get their own
- * heading so they are discoverable without being mistaken for `/pages/*`.
+ * Every link column is the merchant's Shopify `footer` menu. The theme adds
+ * no links of its own, so the footer never points at a page the store lacks.
  *
  * Integrations render only when verified. Unverified social accounts, payment
  * marks, and the (currently unconfigured) newsletter provider render nothing
@@ -81,19 +69,6 @@ export async function SiteFooter({ locale }: { locale: LocaleId }) {
             ))}
           </nav>
         ))}
-        <nav
-          className={FOOTER_COLUMN_CLASS}
-          aria-label={t("footer.fieldGuideLinks")}
-        >
-          <h2>
-            <T k="footer.fieldGuide" />
-          </h2>
-          {THEME_CUSTOM_PAGE_LINKS.map((link) => (
-            <Link key={link.href} href={link.href}>
-              <T k={FIELD_GUIDE_LABELS[link.href]} />
-            </Link>
-          ))}
-        </nav>
       </div>
       {VERIFIED_SOCIAL_LINKS.length > 0 ? (
         <div className="mx-auto mt-11 flex w-full max-w-page flex-col items-start justify-between gap-6 border-white/20 border-t pt-5.5 sm:flex-row sm:items-center">
