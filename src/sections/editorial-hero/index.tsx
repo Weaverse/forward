@@ -4,7 +4,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { StorefrontImage } from "@/lib/storefront/types";
-import { weaverseImage } from "@/lib/weaverse/image";
+import { weaverseImageOrPlaceholder } from "@/lib/weaverse/image";
 import {
   elementAttributes,
   type WeaverseElementProps,
@@ -29,10 +29,9 @@ function EditorialHero({
   ...rest
 }: EditorialHeroProps) {
   const imageFirst = imageSide === "left";
-  /* A merchant can clear the image in Studio, so absent is an ordinary state.
-   * The copy column still carries the page; a missing image drops to one
-   * column rather than taking the route down. */
-  const resolved = weaverseImage(image);
+  /* A merchant can clear the image in Studio, so absent is an ordinary state:
+   * Weaverse's placeholder art holds the column until an image is picked. */
+  const resolved = weaverseImageOrPlaceholder(image, "banner_1");
   return (
     <section
       {...elementAttributes(rest)}
@@ -46,20 +45,18 @@ function EditorialHero({
       >
         {children}
       </div>
-      {resolved === null ? null : (
-        <Image
-          className={cn(
-            "h-home-media-mobile object-cover saturate-72 md:h-full",
-            imageFirst && "order-2 md:order-1",
-          )}
-          src={resolved.src}
-          alt={resolved.alt}
-          width={resolved.width}
-          height={resolved.height}
-          sizes="(min-width: 820px) 55vw, 100vw"
-          priority
-        />
-      )}
+      <Image
+        className={cn(
+          "h-home-media-mobile object-cover saturate-72 md:h-full",
+          imageFirst && "order-2 md:order-1",
+        )}
+        src={resolved.src}
+        alt={resolved.alt}
+        width={resolved.width}
+        height={resolved.height}
+        sizes="(min-width: 820px) 55vw, 100vw"
+        priority
+      />
     </section>
   );
 }

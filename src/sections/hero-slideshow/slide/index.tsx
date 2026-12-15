@@ -9,7 +9,7 @@ import { Link } from "@/components/link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/t";
 import type { Product, StorefrontImage } from "@/lib/storefront/types";
-import { weaverseImage } from "@/lib/weaverse/image";
+import { weaverseImageOrPlaceholder } from "@/lib/weaverse/image";
 import {
   elementAttributes,
   type WeaverseElementProps,
@@ -83,7 +83,7 @@ function HeroSlide({
   const leaving = isShown && active !== shown;
   const phase = isShown ? "shown" : "hidden";
   const fade = cn(leaving && "opacity-0", !isShown && "invisible opacity-0");
-  const resolvedImage = weaverseImage(image);
+  const resolvedImage = weaverseImageOrPlaceholder(image, "banner_1");
   const product = loaderData?.featuredProduct ?? null;
 
   return (
@@ -91,7 +91,7 @@ function HeroSlide({
       {...elementAttributes(rest)}
       className="flex min-w-0 max-w-6xl flex-col justify-end px-page-gutter pt-28 pb-10 [grid-area:1/1] md:pb-14"
     >
-      {resolvedImage === null || !imageMounted ? null : (
+      {!imageMounted ? null : (
         <div
           aria-hidden={!isActive}
           className={cn(

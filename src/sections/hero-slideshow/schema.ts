@@ -1,5 +1,7 @@
 import { createSchema } from "@weaverse/hydrogen/next";
 
+import { placeholderImage } from "@/lib/weaverse/image";
+
 export const schema = createSchema({
   type: "hero-slideshow",
   title: "Hero slideshow",
@@ -21,13 +23,7 @@ export const schema = createSchema({
     children: [
       {
         type: "hero-slide",
-        image: {
-          url: "/images/editorial/hero-ridge-lookout.webp",
-          altText:
-            "Hiker with a pack on a rocky ledge above a mountain valley under a clear blue sky",
-          width: 3200,
-          height: 2400,
-        },
+        image: placeholderImage("banner_1"),
         imagePosition: "right-low",
         fieldTag: "N 49°13′ / 19°58′ E · 11 °C · Clear",
         children: [
@@ -79,13 +75,7 @@ export const schema = createSchema({
       },
       {
         type: "hero-slide",
-        image: {
-          url: "/images/editorial/hero-pack-climb.webp",
-          altText:
-            "Two hikers with orange and yellow packs climbing a sunny alpine slope",
-          width: 3200,
-          height: 2133,
-        },
+        image: placeholderImage("banner_2"),
         imagePosition: "right-low",
         fieldTag: "N 39°44′ / 106°17′ W · 9 °C · Wind 14 km/h",
         children: [

@@ -1,11 +1,12 @@
 "use client";
 
-import { IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen/next";
-import Image from "next/image";
 import type { ReactNode } from "react";
+import {
+  PLACEHOLDER_PRODUCT_IMAGES,
+  PlaceholderProductCard,
+} from "@/components/placeholder-product-card";
 import { ProductCard } from "@/components/product-card";
 import { Section } from "@/components/section";
-import { useT } from "@/lib/i18n/t";
 import type { Product } from "@/lib/storefront/types";
 import type { WeaverseElementProps } from "../weaverse-element";
 
@@ -14,14 +15,6 @@ interface FeaturedProductsProps extends WeaverseElementProps {
   /** Resolved by `./loader` from the merchant's product selection. */
   loaderData?: { products: readonly Product[] };
 }
-
-/** Cards shown until the merchant picks products, so a fresh section reads as a grid. */
-const PLACEHOLDER_IMAGES = [
-  IMAGES_PLACEHOLDERS.product_1,
-  IMAGES_PLACEHOLDERS.product_2,
-  IMAGES_PLACEHOLDERS.product_3,
-  IMAGES_PLACEHOLDERS.product_4,
-];
 
 /**
  * A four-up product grid introduced by a heading block on the left and a link
@@ -48,37 +41,11 @@ function FeaturedProducts({
                 priority={index < 2}
               />
             ))
-          : PLACEHOLDER_IMAGES.map((src) => (
-              <PlaceholderCard key={src} src={src} />
+          : PLACEHOLDER_PRODUCT_IMAGES.map((src) => (
+              <PlaceholderProductCard key={src} src={src} />
             ))}
       </div>
     </Section>
-  );
-}
-
-/* Weaverse's own placeholder art. Served from Weaverse's Shopify CDN as SVG,
- * outside this theme's `remotePatterns`, so it bypasses the optimizer. */
-function PlaceholderCard({ src }: { src: string }) {
-  const t = useT();
-  return (
-    <article className="min-w-0" aria-hidden="true">
-      <Image
-        className="aspect-4/5 bg-media-placeholder object-cover"
-        src={src}
-        alt=""
-        width={1024}
-        height={1280}
-        unoptimized
-      />
-      <div className="flex justify-between gap-4.5 border-ink border-t pt-3.5 pb-5.5">
-        <span className="font-heading text-copy font-semibold text-text-muted sm:text-card-title">
-          {t("sections.placeholder.productTitle")}
-        </span>
-        <span className="whitespace-nowrap text-label text-text-muted">
-          $00.00
-        </span>
-      </div>
-    </article>
   );
 }
 

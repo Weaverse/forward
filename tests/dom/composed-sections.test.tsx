@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen/next";
 import { describe, it } from "vite-plus/test";
 import { resolveProductSelection } from "@/lib/storefront/product-state";
 import type { Product } from "@/lib/storefront/types";
@@ -110,18 +111,64 @@ describe("image inputs survive Builder's own shape", () => {
     assert.equal(image?.getAttribute("alt"), "Field hero");
   });
 
-  it("drops the image rather than crashing when it has no dimensions", () => {
-    /* The copy is children now, so the section keeps carrying it when the
-     * image is unusable rather than taking the route down with it. */
+  it("renders placeholder art rather than crashing when it has no dimensions", () => {
+    /* An unusable image is an unpicked one: the slot keeps Weaverse's
+     * placeholder, and the copy still renders beside it. */
     const { container } = renderWithCart(
       <EditorialHero image={{ url: "https://cdn.example/hero.jpg" }}>
         <p>Copy</p>
       </EditorialHero>,
     );
 
-    assert.equal(container.querySelector("img"), null);
+    assert.equal(
+      container.querySelector("img")?.getAttribute("src"),
+      IMAGES_PLACEHOLDERS.banner_1,
+    );
     assert.ok(container.textContent?.includes("Copy"));
   });
+});
+
+describe("unselected content renders placeholders only", () => {
+  const PLACEHOLDERS = new Set<string>(Object.values(IMAGES_PLACEHOLDERS));
+
+  /* Sections whose image or resource pickers are unset show Weaverse's
+   * placeholder art in place of the image. Route-bound sections (product,
+   * collection, page, article templates) render the route's data and are
+   * not listed. */
+  const WITH_PLACEHOLDER = new Set([
+    "home-hero",
+    "hero-slide",
+    "featured-products",
+    "collection-index",
+    "product-spotlight",
+    "material-standard",
+    "kit-callout",
+    "system-manifest",
+    "page-origin",
+    "editorial-hero",
+    "editorial-overlay-hero",
+    "product-strip",
+    "product-tiles",
+    "product-case-study",
+  ]);
+
+  for (const [type, Component] of COMPOSED) {
+    it(`renders no image but placeholder art for an unset ${type}`, () => {
+      const { container } = renderWithCart(<Component />);
+      const sources = [...container.querySelectorAll("img")].map(
+        (image) => image.getAttribute("src") ?? "",
+      );
+
+      assert.deepEqual(
+        sources.filter((src) => !PLACEHOLDERS.has(src)),
+        [],
+        `${type} rendered an image that is not Weaverse placeholder art`,
+      );
+      if (WITH_PLACEHOLDER.has(type)) {
+        assert.ok(sources.length > 0, `${type} rendered no placeholder`);
+      }
+    });
+  }
 });
 
 describe("element attributes", () => {

@@ -1,6 +1,10 @@
 "use client";
 
 import { Link } from "@/components/link";
+import {
+  PLACEHOLDER_PRODUCT_IMAGES,
+  PlaceholderProductCard,
+} from "@/components/placeholder-product-card";
 import { ProductCard } from "@/components/product-card";
 import { Section } from "@/components/section";
 import { sectionHeading, textLink } from "@/lib/presentation/variants";
@@ -16,7 +20,10 @@ export interface ProductStripProps extends WeaverseElementProps {
   loaderData?: { products: readonly Product[] };
 }
 
-/** A titled row of product cards with a single catalog link. */
+/**
+ * A titled row of product cards with a single catalog link. With no products
+ * picked it shows placeholder cards in the same geometry.
+ */
 function ProductStrip({
   eyebrowLabel,
   heading,
@@ -40,9 +47,13 @@ function ProductStrip({
         </Link>
       </header>
       <div className="grid grid-cols-2 gap-2.5 sm:gap-4.5 lg:grid-cols-4">
-        {products.map((product) => (
-          <ProductCard key={product.handle} product={product} />
-        ))}
+        {products.length > 0
+          ? products.map((product) => (
+              <ProductCard key={product.handle} product={product} />
+            ))
+          : PLACEHOLDER_PRODUCT_IMAGES.map((src) => (
+              <PlaceholderProductCard key={src} src={src} />
+            ))}
       </div>
     </Section>
   );
