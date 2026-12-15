@@ -9,13 +9,16 @@
 import {
   createPredictiveSearchServerHandlers,
   createShopifyRequestContext,
+  createShopifyRouteHandler,
   defineShopifyRouteTemplates,
   createStorefrontClient,
   handleShopifyRedirects,
 } from "@shopify/hydrogen";
+import type { ShopifyRouteHandlerContext } from "@shopify/hydrogen";
 
 import { runtimeEnvironment } from "@/lib/cart/shopify-cart";
 import { readTrustedBuyerIp } from "@/lib/cart/shopify-cart-server";
+import { DEFAULT_LOCALE, localeI18n } from "@/lib/i18n/locales";
 import type { LocaleI18n } from "@/lib/i18n/locales";
 import { SHOPIFY_I18N } from "@/lib/i18n/shopify-i18n";
 import { PREDICTIVE_SEARCH_PATH } from "@/lib/storefront/predictive-search";
@@ -24,6 +27,10 @@ import {
   readShopifyCatalogConfig,
 } from "@/lib/storefront/shopify/env";
 import { ShopifyConfigurationError } from "@/lib/storefront/shopify/errors";
+import {
+  predictiveSearchInMarket,
+  supportsPredictiveSearch,
+} from "@/lib/storefront/shopify/predictive-search-market";
 
 /**
  * Forward's paths for Shopify's standard routes, wherever they differ from
@@ -38,17 +45,74 @@ export const ROUTE_TEMPLATES = defineShopifyRouteTemplates({
   blog: "/archive/:blogHandle",
 });
 
+const HYDROGEN_PREDICTIVE_SEARCH = createPredictiveSearchServerHandlers({
+  path: PREDICTIVE_SEARCH_PATH,
+  limit: 4,
+});
+
+type PredictiveSearchContext = Omit<
+  ShopifyRouteHandlerContext,
+  "sessionManager"
+>;
+
+/**
+ * Predictive search in a market whose language Shopify's predictive search
+ * does not match in (Japanese): search in the default market, then re-read
+ * the results in the request's market. Hidden unavailable products are
+ * searched as `LAST` so the market, not the default market, decides which
+ * products it sells.
+ */
+async function predictiveSearchViaDefaultMarket({
+  request,
+  storefrontClient,
+}: PredictiveSearchContext) {
+  const fallback = createShopifyRouteContext(
+    request,
+    process.env,
+    localeI18n(DEFAULT_LOCALE),
+  );
+  if (fallback === null) {
+    return HYDROGEN_PREDICTIVE_SEARCH.get({ request, storefrontClient });
+  }
+  const url = new URL(request.url);
+  const hideUnavailable =
+    (url.searchParams.get("unavailableProducts") ?? "HIDE") === "HIDE";
+  if (hideUnavailable) url.searchParams.set("unavailableProducts", "LAST");
+  const result = await HYDROGEN_PREDICTIVE_SEARCH.get({
+    request: new Request(url, { signal: request.signal }),
+    storefrontClient: fallback.storefrontClient,
+  });
+  if (result.type !== "json") return result;
+  return {
+    ...result,
+    data: await predictiveSearchInMarket(
+      result.data,
+      storefrontClient,
+      hideUnavailable,
+    ),
+  };
+}
+
 /**
  * `GET /api/predictive-search?q=…`, Hydrogen's handler with its built-in
  * query. The browser calls it under the page's locale prefix
  * (`/de-de/api/predictive-search`), so the request context matches that
  * market and the results carry its prices and translations; the unprefixed
- * path is the default market.
+ * path is the default market. A market in a language predictive search does
+ * not support searches through the default market instead.
  */
-export const PREDICTIVE_SEARCH_HANDLERS = createPredictiveSearchServerHandlers({
-  path: PREDICTIVE_SEARCH_PATH,
-  limit: 4,
-});
+export const PREDICTIVE_SEARCH_HANDLERS = {
+  get: createShopifyRouteHandler(
+    PREDICTIVE_SEARCH_PATH,
+    "GET",
+    async function predictiveSearch(context: PredictiveSearchContext) {
+      if (supportsPredictiveSearch(context.requestContext.locale.language)) {
+        return HYDROGEN_PREDICTIVE_SEARCH.get(context);
+      }
+      return predictiveSearchViaDefaultMarket(context);
+    },
+  ),
+};
 
 /**
  * Carries the URL the shopper asked for to `not-found`, which Next renders
