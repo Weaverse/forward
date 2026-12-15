@@ -28,15 +28,15 @@ export const schema = createSchema({
             children: [
               {
                 type: "button",
-                label: "Explore materials",
-                href: "/materials",
+                label: "Shop all equipment",
+                href: "/shop",
                 intent: "signal",
                 tone: "light",
               },
               {
                 type: "button",
-                label: "About Forward",
-                href: "/about",
+                label: "Read the journal",
+                href: "/journal",
                 intent: "link",
                 tone: "light",
               },

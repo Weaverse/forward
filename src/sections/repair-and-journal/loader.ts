@@ -12,8 +12,8 @@ export interface RepairAndJournalLoaderData {
  *
  * The section always shows the most recent article rather than a chosen one:
  * "latest field note" is the editorial promise, and pinning a specific article
- * would quietly turn it into a stale one. The blog picker in the schema names
- * which blog to read, not which post.
+ * would quietly turn it into a stale one. It reads every blog, so a store
+ * without articles shows the repair card alone.
  */
 export async function loader({
   context,

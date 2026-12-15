@@ -68,8 +68,8 @@ export const schema = createSchema({
               },
               {
                 type: "button",
-                label: "How we test",
-                href: "/field-testing",
+                label: "Read the journal",
+                href: "/journal",
                 intent: "link",
                 tone: "light",
               },
