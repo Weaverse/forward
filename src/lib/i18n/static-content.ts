@@ -22,13 +22,6 @@ export const STATIC_CONTENT = {
     /** Empty by default: an unset tagline renders nothing. */
     tagline: "",
     columnLinks: "{{heading}} links",
-    fieldGuide: "Field guide",
-    fieldGuideLinks: "Forward field guide links",
-    fieldGuidePages: {
-      about: "Inside Forward",
-      materials: "Material library",
-      fieldTesting: "Field testing",
-    },
     social: "Weaverse community",
     fieldOffice: "FORWARD · Field office 54.4609° N / 3.0886° W",
     paymentMethods: "Accepted payment methods",
@@ -212,16 +205,10 @@ export const STATIC_CONTENT = {
     nav: { overview: "Overview", orders: "Orders", addresses: "Addresses" },
     signOut: "Sign out",
     overviewTitle: "The state of your kit.",
-    overviewLede:
-      "Recent orders, where they ship, and the standing repairs offer — in one quiet place.",
+    overviewLede: "Recent orders and where they ship — in one quiet place.",
     recentOrders: "Recent orders",
     columns: { order: "Order", date: "Date", status: "Status", total: "Total" },
     noOrders: "No orders on record yet.",
-    repairEyebrow: "Repair desk",
-    repairHeading: "Keep good gear moving.",
-    repairBody:
-      "Anything bought from Forward can come back for repair — defects free, everything else at an honest quoted cost.",
-    repairCta: "The repairs programme",
     defaultAddress: "Default trailhead",
     noAddressesShort: "No addresses saved.",
     ordersEyebrow: "Field account / Order history",
