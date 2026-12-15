@@ -351,22 +351,21 @@ test.describe("footer integration truth", () => {
     ).toHaveCount(0);
   });
 
-  test("groups the theme-owned pages under their own heading", async ({
+  test("links only to the merchant's footer menu, never to demo-only pages", async ({
     page,
   }) => {
     await gotoReady(page, "/");
-    const guide = page.getByRole("navigation", {
-      name: "Forward field guide links",
-    });
+    const footer = page.getByRole("contentinfo");
 
-    await expect(
-      guide.getByRole("heading", { name: "Field guide" }),
-    ).toBeVisible();
-    expect(
-      await guide
-        .getByRole("link")
-        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href"))),
-    ).toEqual(["/about", "/materials", "/field-testing"]);
+    /* Every footer link column comes from the store's `footer` menu; the
+     * theme adds no group of its own pointing at pages a store may lack. */
+    const hrefs = await footer
+      .getByRole("navigation")
+      .getByRole("link")
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
+    for (const demoOnly of ["/about", "/materials", "/field-testing"]) {
+      expect(hrefs).not.toContain(demoOnly);
+    }
   });
 
   test("gates the Account affordance on the deployment's configuration", async ({

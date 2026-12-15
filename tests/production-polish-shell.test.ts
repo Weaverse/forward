@@ -20,10 +20,6 @@ import {
 } from "../src/lib/i18n/locales.ts";
 import { STATIC_CONTENT } from "../src/lib/i18n/static-content.ts";
 import {
-  CANONICAL_ROUTES,
-  THEME_CUSTOM_PAGE_LINKS,
-} from "../src/lib/routes/route-contract.ts";
-import {
   CHECKOUT_PAYMENT_MARKS,
   NEWSLETTER_PROVIDER,
   VERIFIED_CHECKOUT_PAYMENT_MARKS,
@@ -198,27 +194,5 @@ describe("verified footer integrations", () => {
       new Set(CHECKOUT_PAYMENT_MARKS.map((mark) => mark.id)).size,
       CHECKOUT_PAYMENT_MARKS.length,
     );
-  });
-
-  it("keeps the theme-owned custom pages distinct from Shopify routes", () => {
-    /* Custom pages share one renderer route, so the guaranteed pathnames live
-     * on each entry's smoke path rather than on its pattern. */
-    const contentPaths = new Set(
-      CANONICAL_ROUTES.filter((entry) => entry.category === "content").map(
-        (entry) => entry.smoke?.path,
-      ),
-    );
-
-    assert.deepEqual(
-      THEME_CUSTOM_PAGE_LINKS.map((link) => link.href),
-      ["/about", "/materials", "/field-testing"],
-    );
-    for (const link of THEME_CUSTOM_PAGE_LINKS) {
-      assert.ok(
-        contentPaths.has(link.href),
-        `${link.href} is not an owned content route`,
-      );
-      assert.doesNotMatch(link.href, /^\/pages\/|^\/journal\//);
-    }
   });
 });

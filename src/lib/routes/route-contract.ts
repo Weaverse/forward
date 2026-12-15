@@ -140,8 +140,10 @@ export const CANONICAL_ROUTES: readonly RouteContractEntry[] = [
   /*
    * Weaverse custom pages are all rendered by one internal route. Merchants
    * create them at paths this repository cannot know ahead of time, so there
-   * is no route file per page. The entries below pin the pathnames the
-   * storefront ships with, which is what the smoke run actually exercises.
+   * is no route file per page. The entries below pin the demo store's
+   * pathnames, which is what the smoke run actually exercises. They are smoke
+   * targets only: theme chrome never links to them, since another store need
+   * not have these pages.
    */
   {
     pattern: "/[...slug]",
@@ -252,18 +254,6 @@ export const CANONICAL_ROUTES: readonly RouteContractEntry[] = [
       expectedContentType: "text/html",
     },
   },
-] as const;
-
-/**
- * Theme-owned custom compositions. These are Forward's own routes, not Shopify
- * regular pages (`/pages/*`) or articles (`/journal/*`), so shell navigation
- * surfaces them under their own heading instead of mixing them into the
- * Shopify-owned menu columns.
- */
-export const THEME_CUSTOM_PAGE_LINKS = [
-  { href: "/about", label: "Inside Forward" },
-  { href: "/materials", label: "Material library" },
-  { href: "/field-testing", label: "Field testing" },
 ] as const;
 
 /**
