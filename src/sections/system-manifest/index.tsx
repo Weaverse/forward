@@ -7,7 +7,7 @@ import { Section } from "@/components/section";
 import { textLink } from "@/lib/presentation/variants";
 import type { StorefrontImage } from "@/lib/storefront/types";
 import { useStorefrontContext } from "@/lib/weaverse/data-context";
-import { weaverseImage } from "@/lib/weaverse/image";
+import { weaverseImageOrPlaceholder } from "@/lib/weaverse/image";
 import type { WeaverseElementProps } from "../weaverse-element";
 
 interface SystemManifestProps extends WeaverseElementProps {
@@ -29,23 +29,21 @@ function SystemManifest({
 }: SystemManifestProps) {
   const { collectionProducts } = useStorefrontContext();
   const products = collectionProducts ?? [];
-  const resolvedImage = weaverseImage(image);
+  const resolvedImage = weaverseImageOrPlaceholder(image, "image");
   return (
     <Section {...rest}>
       <div className="grid grid-cols-1 items-center gap-[clamp(50px,10vw,150px)] md:grid-cols-[0.8fr_1.2fr]">
-        {resolvedImage === null ? null : (
-          <div className="translate-y-0 shadow-collection-feature-mobile md:translate-y-20 md:shadow-collection-feature">
-            <Image
-              className="aspect-4/5 object-cover"
-              src={resolvedImage.src}
-              alt={resolvedImage.alt}
-              width={resolvedImage.width}
-              height={resolvedImage.height}
-              sizes="(min-width: 820px) 38vw, 100vw"
-              loading="lazy"
-            />
-          </div>
-        )}
+        <div className="translate-y-0 shadow-collection-feature-mobile md:translate-y-20 md:shadow-collection-feature">
+          <Image
+            className="aspect-4/5 object-cover"
+            src={resolvedImage.src}
+            alt={resolvedImage.alt}
+            width={resolvedImage.width}
+            height={resolvedImage.height}
+            sizes="(min-width: 820px) 38vw, 100vw"
+            loading="lazy"
+          />
+        </div>
         <div>
           {children}
           <ul className="my-8 list-none border-border-subtle border-t p-0">

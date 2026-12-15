@@ -111,11 +111,11 @@ function ProductCollapsibleDetails({
       body: (
         <>
           <p className="text-label text-text-dark-muted">{product.repair}</p>
-          {linkText === "" ? null : (
+          {linkText === "" || !repairLinkHref ? null : (
             <p>
               <Link
                 className={textLink({ tone: "light" })}
-                href={repairLinkHref || "/pages/field-repair"}
+                href={repairLinkHref}
               >
                 {linkText}
               </Link>

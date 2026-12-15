@@ -5,7 +5,7 @@ import { Link } from "@/components/link";
 import { Section } from "@/components/section";
 import { eyebrow, sectionHeading, textLink } from "@/lib/presentation/variants";
 import type { StorefrontImage } from "@/lib/storefront/types";
-import { weaverseImage } from "@/lib/weaverse/image";
+import { weaverseImageOrPlaceholder } from "@/lib/weaverse/image";
 import type { WeaverseElementProps } from "../weaverse-element";
 
 export interface PageOriginProps extends WeaverseElementProps {
@@ -28,7 +28,7 @@ function PageOrigin({
   image,
   ...rest
 }: PageOriginProps) {
-  const resolvedImage = weaverseImage(image);
+  const resolvedImage = weaverseImageOrPlaceholder(image, "banner_2");
   return (
     <Section {...rest}>
       <div className="grid grid-cols-1 items-start gap-20 md:grid-cols-split-75">
@@ -39,17 +39,15 @@ function PageOrigin({
           </h2>
         </div>
         <div>
-          {resolvedImage === null ? null : (
-            <Image
-              className="aspect-5/4 object-cover"
-              src={resolvedImage.src}
-              alt={resolvedImage.alt}
-              width={resolvedImage.width}
-              height={resolvedImage.height}
-              sizes="(min-width: 820px) 60vw, 100vw"
-              loading="lazy"
-            />
-          )}
+          <Image
+            className="aspect-5/4 object-cover"
+            src={resolvedImage.src}
+            alt={resolvedImage.alt}
+            width={resolvedImage.width}
+            height={resolvedImage.height}
+            sizes="(min-width: 820px) 60vw, 100vw"
+            loading="lazy"
+          />
           <p className="max-w-lede text-lede leading-lede text-text-muted">
             {body}
           </p>

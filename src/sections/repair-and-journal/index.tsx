@@ -44,9 +44,11 @@ function RepairAndJournal({
           {repairHeading}
         </h2>
         <p className="mb-prose-paragraph">{repairBody}</p>
-        <Link className={textLink()} href={repairLinkHref}>
-          {repairLinkLabel}
-        </Link>
+        {repairLinkHref === "" || repairLinkLabel === "" ? null : (
+          <Link className={textLink()} href={repairLinkHref}>
+            {repairLinkLabel}
+          </Link>
+        )}
       </article>
       {article !== undefined ? (
         <article className="grid min-h-0 grid-cols-1 bg-surface-subtle p-0 md:min-h-140 md:grid-cols-split-90">

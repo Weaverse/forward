@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Link } from "@/components/link";
 import { useT } from "@/lib/i18n/t";
 import type { Product, StorefrontImage } from "@/lib/storefront/types";
-import { weaverseImage } from "@/lib/weaverse/image";
+import { weaverseImageOrPlaceholder } from "@/lib/weaverse/image";
 import { parseRows } from "../parse";
 import {
   elementAttributes,
@@ -32,7 +32,7 @@ function HomeHero({
 }: HomeHeroProps) {
   const t = useT();
   const featuredProduct = loaderData?.featuredProduct ?? undefined;
-  const resolvedImage = weaverseImage(image);
+  const resolvedImage = weaverseImageOrPlaceholder(image, "banner_1");
   return (
     <section
       {...elementAttributes(rest)}
@@ -53,17 +53,15 @@ function HomeHero({
         </dl>
       </div>
       <div className="relative mx-2.5 mt-0 mb-2.5 min-h-[68svh] overflow-hidden md:m-5 md:min-h-190">
-        {resolvedImage === null ? null : (
-          <Image
-            className="absolute inset-0 h-full object-cover saturate-78 contrast-105"
-            src={resolvedImage.src}
-            alt={resolvedImage.alt}
-            width={resolvedImage.width}
-            height={resolvedImage.height}
-            sizes="(min-width: 820px) 58vw, 100vw"
-            priority
-          />
-        )}
+        <Image
+          className="absolute inset-0 h-full object-cover saturate-78 contrast-105"
+          src={resolvedImage.src}
+          alt={resolvedImage.alt}
+          width={resolvedImage.width}
+          height={resolvedImage.height}
+          sizes="(min-width: 820px) 58vw, 100vw"
+          priority
+        />
         {featuredProduct !== undefined ? (
           <Link
             className="absolute right-4.5 bottom-4.5 grid w-[min(330px,calc(100%-36px))] gap-2 bg-signal p-5 text-ink"

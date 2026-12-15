@@ -367,6 +367,7 @@ export const STATIC_CONTENT = {
     /** Shown until the merchant picks a product, so a section keeps its layout. */
     placeholder: {
       productTitle: "Product title",
+      collectionTitle: "Collection title",
       category: "Category",
       spotlightHint:
         "Select a product to show its colorways, sizes, and add to cart here.",

@@ -56,7 +56,7 @@ export const schema = createSchema({
     repairBody:
       "Product defects are repaired free. Wear, accidents, and hard-earned damage are assessed honestly before work begins.",
     repairLinkLabel: "Visit the repair desk",
-    repairLinkHref: "/pages/field-repair",
+    repairLinkHref: "",
     journalEyebrowLabel: "Latest field note",
     journalLinkLabel: "Read the dispatch",
   },

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen/next";
 import { describe, it } from "vite-plus/test";
 
 import { SECTION_SCHEMAS } from "../src/lib/weaverse/section-schemas.ts";
@@ -115,6 +116,83 @@ describe("Weaverse registry split", () => {
       SECTION_TYPES.length,
       "two components share one type; Builder would render the wrong one",
     );
+  });
+});
+
+describe("section presets carry placeholder content only", () => {
+  /* A section added in Studio starts from its preset, and a new project seeds
+   * from presets too, so an image there ships to every store. Only Weaverse's
+   * own placeholder art may appear: no theme file, no store's CDN, no stock
+   * photo. */
+  const PLACEHOLDERS = new Set<string>(Object.values(IMAGES_PLACEHOLDERS));
+  const IMAGE_FILE = /\.(avif|gif|jpe?g|png|svg|webp)(\?|#|$)/i;
+  const REMOTE = /^(https?:)?\/\//i;
+
+  /** Every image-like string in a preset tree, with the path it sits at. */
+  function imageStrings(value: unknown, at: string): [string, string][] {
+    if (typeof value === "string") {
+      return IMAGE_FILE.test(value) || REMOTE.test(value) ? [[at, value]] : [];
+    }
+    if (Array.isArray(value)) {
+      return value.flatMap((entry, index) =>
+        imageStrings(entry, `${at}[${index}]`),
+      );
+    }
+    if (value !== null && typeof value === "object") {
+      return Object.entries(value).flatMap(([key, entry]) =>
+        imageStrings(entry, `${at}.${key}`),
+      );
+    }
+    return [];
+  }
+
+  it("uses only IMAGES_PLACEHOLDERS for images in presets and defaults", () => {
+    const offending = SECTION_SCHEMAS.flatMap((schema) => {
+      const defaults = (schema.settings ?? []).flatMap((group) =>
+        (group.inputs ?? []).map(
+          (input) => [input.name, input.defaultValue] as const,
+        ),
+      );
+      return [
+        ...imageStrings(schema.presets, `${schema.type}.presets`),
+        ...defaults.flatMap(([name, value]) =>
+          imageStrings(value, `${schema.type}.${name ?? "?"}.defaultValue`),
+        ),
+      ]
+        .filter(([, url]) => !PLACEHOLDERS.has(url))
+        .map(([at, url]) => `${at} = ${url}`);
+    });
+
+    assert.deepEqual(offending, []);
+  });
+
+  /** Every `{ url }` object in a preset tree: Builder's image shape. */
+  function imageObjects(value: unknown): Record<string, unknown>[] {
+    if (Array.isArray(value)) {
+      return value.flatMap(imageObjects);
+    }
+    if (value !== null && typeof value === "object") {
+      const entries = Object.values(value).flatMap(imageObjects);
+      return "url" in value
+        ? [value as Record<string, unknown>, ...entries]
+        : entries;
+    }
+    return [];
+  }
+
+  it("gives every preset image a size the theme can render", () => {
+    /* `weaverseImage` drops an image without intrinsic dimensions, so a
+     * preset image without them would silently render nothing. */
+    const unsized = SECTION_SCHEMAS.flatMap((schema) =>
+      imageObjects(schema.presets)
+        .filter(
+          (image) =>
+            typeof image.width !== "number" || typeof image.height !== "number",
+        )
+        .map((image) => `${schema.type}: ${String(image.url)}`),
+    );
+
+    assert.deepEqual(unsized, []);
   });
 });
 
