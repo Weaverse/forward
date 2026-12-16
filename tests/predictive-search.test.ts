@@ -111,6 +111,14 @@ describe("predictive search", () => {
     assert.equal(variables.country, "DE");
     assert.equal(variables.language, "DE");
     assert.equal(variables.limit, 4);
+    /* Without explicit types the Storefront API leaves articles out. */
+    assert.deepEqual(variables.types, [
+      "PRODUCT",
+      "COLLECTION",
+      "PAGE",
+      "ARTICLE",
+      "QUERY",
+    ]);
   });
 
   it("searches a Japanese market with the full search query in that market", async () => {

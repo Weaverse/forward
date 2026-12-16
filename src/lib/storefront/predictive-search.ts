@@ -16,6 +16,16 @@ import type { Money } from "./types";
 /** The handler's path; Hydrogen's provider prefixes it with the page's market. */
 export const PREDICTIVE_SEARCH_PATH = "/api/predictive-search";
 
+/**
+ * What the handler searches when a request does not say: 4 results of each
+ * group the combobox renders. `types` must be explicit: without it the
+ * Storefront API's `predictiveSearch` leaves articles out.
+ */
+export const PREDICTIVE_SEARCH_SETTINGS = {
+  limit: 4,
+  types: ["PRODUCT", "COLLECTION", "PAGE", "ARTICLE", "QUERY"],
+} as const;
+
 export type PredictiveSearchKind =
   | "query"
   | "product"

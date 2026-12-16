@@ -22,6 +22,8 @@
 import { gql } from "@shopify/hydrogen";
 import type { PredictiveSearchData, StorefrontClient } from "@shopify/hydrogen";
 
+import { PREDICTIVE_SEARCH_SETTINGS } from "../predictive-search";
+
 /**
  * Shopify `LanguageCode`s predictive search supports. Source:
  * https://shopify.dev/docs/api/ajax/reference/predictive-search#supported-languages
@@ -203,7 +205,7 @@ const RESULT_TYPES: readonly ResultType[] = [
   "ARTICLE",
 ];
 const UNAVAILABLE_PRODUCTS = ["HIDE", "LAST", "SHOW"] as const;
-const DEFAULT_LIMIT = 4;
+const DEFAULT_LIMIT = PREDICTIVE_SEARCH_SETTINGS.limit;
 const MAX_LIMIT = 10;
 /** Anything but a letter or a digit separates words. */
 const WORD_SEPARATOR = /[^\p{L}\p{N}]+/u;

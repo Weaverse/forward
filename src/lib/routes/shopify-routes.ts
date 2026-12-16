@@ -20,7 +20,10 @@ import { runtimeEnvironment } from "@/lib/cart/shopify-cart";
 import { readTrustedBuyerIp } from "@/lib/cart/shopify-cart-server";
 import type { LocaleI18n } from "@/lib/i18n/locales";
 import { SHOPIFY_I18N } from "@/lib/i18n/shopify-i18n";
-import { PREDICTIVE_SEARCH_PATH } from "@/lib/storefront/predictive-search";
+import {
+  PREDICTIVE_SEARCH_PATH,
+  PREDICTIVE_SEARCH_SETTINGS,
+} from "@/lib/storefront/predictive-search";
 import {
   type EnvSource,
   readShopifyCatalogConfig,
@@ -48,7 +51,8 @@ export const ROUTE_TEMPLATES = defineShopifyRouteTemplates({
 
 const HYDROGEN_PREDICTIVE_SEARCH = createPredictiveSearchServerHandlers({
   path: PREDICTIVE_SEARCH_PATH,
-  limit: 4,
+  limit: PREDICTIVE_SEARCH_SETTINGS.limit,
+  types: [...PREDICTIVE_SEARCH_SETTINGS.types],
 });
 
 type PredictiveSearchContext = Omit<
