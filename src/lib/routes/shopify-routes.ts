@@ -9,10 +9,12 @@
 import {
   createPredictiveSearchServerHandlers,
   createShopifyRequestContext,
+  createShopifyRouteHandler,
   defineShopifyRouteTemplates,
   createStorefrontClient,
   handleShopifyRedirects,
 } from "@shopify/hydrogen";
+import type { ShopifyRouteHandlerContext } from "@shopify/hydrogen";
 
 import { runtimeEnvironment } from "@/lib/cart/shopify-cart";
 import { readTrustedBuyerIp } from "@/lib/cart/shopify-cart-server";
@@ -24,6 +26,12 @@ import {
   readShopifyCatalogConfig,
 } from "@/lib/storefront/shopify/env";
 import { ShopifyConfigurationError } from "@/lib/storefront/shopify/errors";
+import {
+  type MarketSearchOptions,
+  parseMarketSearchRequest,
+  searchInMarket,
+  supportsPredictiveSearch,
+} from "@/lib/storefront/shopify/predictive-search-market";
 
 /**
  * Forward's paths for Shopify's standard routes, wherever they differ from
@@ -38,17 +46,94 @@ export const ROUTE_TEMPLATES = defineShopifyRouteTemplates({
   blog: "/archive/:blogHandle",
 });
 
+const HYDROGEN_PREDICTIVE_SEARCH = createPredictiveSearchServerHandlers({
+  path: PREDICTIVE_SEARCH_PATH,
+  limit: 4,
+});
+
+type PredictiveSearchContext = Omit<
+  ShopifyRouteHandlerContext,
+  "sessionManager"
+>;
+
+/**
+ * Predictive search in a market whose language Shopify's predictive search
+ * does not match in (Japanese): the full `search` query, in the request's own
+ * market, so Shopify returns only what that market publishes, with its prices.
+ * Errors answer in the shape of Hydrogen's handler.
+ */
+async function marketSearch({
+  request,
+  storefrontClient,
+}: PredictiveSearchContext) {
+  let options: MarketSearchOptions;
+  try {
+    options = parseMarketSearchRequest(request);
+  } catch (error) {
+    return predictiveSearchError(
+      error instanceof Error
+        ? error.message
+        : "Invalid predictive search request",
+    );
+  }
+  try {
+    const { data, headers } = await searchInMarket(
+      storefrontClient,
+      options,
+      request.signal,
+    );
+    return {
+      type: "json" as const,
+      data,
+      headers: proxyResponseHeaders(headers),
+    };
+  } catch (error) {
+    if (!request.signal.aborted) {
+      console.error("[predictive-search] market search failed", error);
+    }
+    return predictiveSearchError("Predictive search request failed");
+  }
+}
+
+/**
+ * The upstream headers minus the ones that describe the upstream body, as
+ * Hydrogen's `createProxyResponseHeaders` does (it is not exported).
+ */
+function proxyResponseHeaders(upstream: Headers): Headers {
+  const headers = new Headers(upstream);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  headers.delete("server-timing");
+  return headers;
+}
+
+function predictiveSearchError(message: string) {
+  return {
+    type: "error" as const,
+    error: { code: "invalid_predictive_search_request", message },
+  };
+}
+
 /**
  * `GET /api/predictive-search?q=…`, Hydrogen's handler with its built-in
  * query. The browser calls it under the page's locale prefix
  * (`/de-de/api/predictive-search`), so the request context matches that
  * market and the results carry its prices and translations; the unprefixed
- * path is the default market.
+ * path is the default market. A market in a language predictive search does
+ * not support uses the full `search` query in that market instead.
  */
-export const PREDICTIVE_SEARCH_HANDLERS = createPredictiveSearchServerHandlers({
-  path: PREDICTIVE_SEARCH_PATH,
-  limit: 4,
-});
+export const PREDICTIVE_SEARCH_HANDLERS = {
+  get: createShopifyRouteHandler(
+    PREDICTIVE_SEARCH_PATH,
+    "GET",
+    async function predictiveSearch(context: PredictiveSearchContext) {
+      if (supportsPredictiveSearch(context.requestContext.locale.language)) {
+        return HYDROGEN_PREDICTIVE_SEARCH.get(context);
+      }
+      return marketSearch(context);
+    },
+  ),
+};
 
 /**
  * Carries the URL the shopper asked for to `not-found`, which Next renders
