@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, it } from "vite-plus/test";
 import { NextRequest } from "next/server";
 
 import { predictiveSearchGroups } from "../src/lib/storefront/predictive-search.ts";
-import { supportsPredictiveSearch } from "../src/lib/storefront/shopify/predictive-search-market.ts";
+import {
+  pageTitleQuery,
+  supportsPredictiveSearch,
+} from "../src/lib/storefront/shopify/predictive-search-market.ts";
 import { proxy } from "../src/proxy.ts";
 
 const ORIGIN = "https://forward.example";
@@ -210,6 +213,8 @@ describe("predictive search", () => {
     assert.equal(call?.variables.language, "JA");
     assert.equal(call?.variables.term, "シェル");
     assert.equal(call?.variables.limit, 4);
+    assert.equal(call?.variables.pageQuery, "title:シェル*");
+    assert.equal(call?.variables.articleCandidates, 50);
     assert.equal(call?.variables.unavailableProducts, "HIDE");
 
     const body = await response.json();
@@ -278,6 +283,14 @@ describe("predictive search", () => {
       ),
     );
     assert.equal(invalid.status, 400);
+  });
+
+  it("filters pages by title words, the last one as a prefix", () => {
+    assert.equal(pageTitleQuery("field rep"), "title:field* title:rep*");
+    assert.equal(pageTitleQuery("Fit & Siz"), "title:fit* title:siz*");
+    assert.equal(pageTitleQuery("field-rep"), "title:field* title:rep*");
+    assert.equal(pageTitleQuery("ＳＨＥＬＬ"), "title:shell*");
+    assert.equal(pageTitleQuery(' ": () '), "");
   });
 
   it("knows which market languages Shopify's predictive search matches in", () => {

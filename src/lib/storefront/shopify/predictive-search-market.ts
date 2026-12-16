@@ -86,15 +86,19 @@ export function supportsPredictiveSearch(language: string): boolean {
 /*
  * One `search` per result type, so each type gets its own limit the way
  * predictive search's default `limitScope: EACH` does. `prefix: LAST` matches
- * the word still being typed. Pages and articles fetch more candidates than
- * the limit: `search` matches their body text, and `titleMatches` keeps only
- * the ones whose title matches, as predictive search does.
+ * the word still being typed. `search` also matches page and article body
+ * text, which predictive search ignores by default, so:
+ * - pages come from `pages(query:)` with a `title:` filter instead, which
+ *   Shopify applies before the limit;
+ * - articles fetch more candidates than the limit and `titleMatches` keeps
+ *   the ones whose title matches (`articles(query:)` ignores `title:`).
  */
 export const MARKET_SEARCH_QUERY = gql(`
   query ForwardMarketSearch(
     $term: String!
     $limit: Int!
-    $editorialCandidates: Int!
+    $pageQuery: String!
+    $articleCandidates: Int!
     $unavailableProducts: SearchUnavailableProductsType
     $withProducts: Boolean!
     $withCollections: Boolean!
@@ -152,25 +156,18 @@ export const MARKET_SEARCH_QUERY = gql(`
         }
       }
     }
-    pages: search(
-      query: $term
-      first: $editorialCandidates
-      prefix: LAST
-      types: [PAGE]
-    ) @include(if: $withPages) {
+    pages(first: $limit, query: $pageQuery) @include(if: $withPages) {
       nodes {
-        ... on Page {
-          __typename
-          id
-          title
-          handle
-          trackingParameters
-        }
+        __typename
+        id
+        title
+        handle
+        trackingParameters
       }
     }
     articles: search(
       query: $term
-      first: $editorialCandidates
+      first: $articleCandidates
       prefix: LAST
       types: [ARTICLE]
     ) @include(if: $withArticles) {
@@ -208,8 +205,8 @@ const RESULT_TYPES: readonly ResultType[] = [
 const UNAVAILABLE_PRODUCTS = ["HIDE", "LAST", "SHOW"] as const;
 const DEFAULT_LIMIT = 4;
 const MAX_LIMIT = 10;
-/** Pages and articles fetched before the title filter cuts them to the limit. */
-const EDITORIAL_CANDIDATES = 20;
+/** Articles fetched before the title filter cuts them to the limit. */
+const ARTICLE_CANDIDATES = 50;
 
 export interface MarketSearchOptions {
   term: string;
@@ -290,6 +287,20 @@ function normalizeForMatch(text: string): string {
   return text.normalize("NFKC").toLocaleLowerCase();
 }
 
+/**
+ * A `pages(query:)` filter matching titles that contain every word of the
+ * term, the last one as a prefix while it is still being typed. Splitting on
+ * anything but letters and digits leaves no search-syntax characters to
+ * escape. Empty when the term has no words.
+ */
+export function pageTitleQuery(term: string): string {
+  return normalizeForMatch(term)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .map((word) => `title:${word}*`)
+    .join(" ");
+}
+
 function nodesOf<T>(connection: { nodes?: unknown[] } | null | undefined): T[] {
   return (connection?.nodes ?? []).filter(
     (node): node is T =>
@@ -323,15 +334,17 @@ export async function searchInMarket(
     return { data: { term, total: 0, items: empty }, headers: new Headers() };
   }
 
+  const pageQuery = pageTitleQuery(term);
   const result = await storefrontClient.graphql(MARKET_SEARCH_QUERY, {
     variables: {
       term,
       limit,
-      editorialCandidates: EDITORIAL_CANDIDATES,
+      pageQuery,
+      articleCandidates: ARTICLE_CANDIDATES,
       unavailableProducts,
       withProducts: types.includes("PRODUCT"),
       withCollections: types.includes("COLLECTION"),
-      withPages: types.includes("PAGE"),
+      withPages: types.includes("PAGE") && pageQuery !== "",
       withArticles: types.includes("ARTICLE"),
     },
     ...(signal ? { signal } : {}),
@@ -349,11 +362,7 @@ export async function searchInMarket(
   const items: Items = {
     products: nodesOf<Items["products"][number]>(data.products),
     collections: nodesOf<Items["collections"][number]>(data.collections),
-    pages: titleMatches(
-      nodesOf<Items["pages"][number]>(data.pages),
-      term,
-      limit,
-    ),
+    pages: nodesOf<Items["pages"][number]>(data.pages),
     articles: titleMatches(
       nodesOf<Items["articles"][number]>(data.articles),
       term,
