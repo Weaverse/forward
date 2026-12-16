@@ -205,6 +205,10 @@ const RESULT_TYPES: readonly ResultType[] = [
 const UNAVAILABLE_PRODUCTS = ["HIDE", "LAST", "SHOW"] as const;
 const DEFAULT_LIMIT = 4;
 const MAX_LIMIT = 10;
+/** Anything but a letter or a digit separates words. */
+const WORD_SEPARATOR = /[^\p{L}\p{N}]+/u;
+const JAPANESE_SCRIPT =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 /** Articles fetched before the title filter cuts them to the limit. */
 const ARTICLE_CANDIDATES = 50;
 
@@ -260,21 +264,31 @@ export function parseMarketSearchRequest(
 }
 
 /**
- * Keeps the results whose title contains every word of the term. `search`
+ * Keeps the results whose title matches every word of the term. `search`
  * matches page and article bodies, which predictive search ignores by
  * default; without this, "shell" lists every page that mentions a shell.
  * The titles are already in the market's language.
+ *
+ * A Latin or numeric word must start a word of the title, as in predictive
+ * search: "fo" matches "for" but not "Before". A word with Japanese script
+ * may sit anywhere in the title, since Japanese does not separate words
+ * with spaces: "シェル" matches "ウェザーラインシェル".
  */
-function titleMatches<T extends { title: string }>(
+export function titleMatches<T extends { title: string }>(
   results: T[],
   term: string,
   limit: number,
 ): T[] {
-  const words = normalizeForMatch(term).split(/\s+/).filter(Boolean);
+  const words = normalizeForMatch(term).split(WORD_SEPARATOR).filter(Boolean);
   return results
     .filter((result) => {
       const title = normalizeForMatch(result.title);
-      return words.every((word) => title.includes(word));
+      const titleWords = title.split(WORD_SEPARATOR);
+      return words.every((word) =>
+        JAPANESE_SCRIPT.test(word)
+          ? title.includes(word)
+          : titleWords.some((titleWord) => titleWord.startsWith(word)),
+      );
     })
     .slice(0, limit);
 }
@@ -295,7 +309,7 @@ function normalizeForMatch(text: string): string {
  */
 export function pageTitleQuery(term: string): string {
   return normalizeForMatch(term)
-    .split(/[^\p{L}\p{N}]+/u)
+    .split(WORD_SEPARATOR)
     .filter(Boolean)
     .map((word) => `title:${word}*`)
     .join(" ");

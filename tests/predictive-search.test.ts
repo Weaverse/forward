@@ -7,6 +7,7 @@ import { predictiveSearchGroups } from "../src/lib/storefront/predictive-search.
 import {
   pageTitleQuery,
   supportsPredictiveSearch,
+  titleMatches,
 } from "../src/lib/storefront/shopify/predictive-search-market.ts";
 import { proxy } from "../src/proxy.ts";
 
@@ -291,6 +292,25 @@ describe("predictive search", () => {
     assert.equal(pageTitleQuery("field-rep"), "title:field* title:rep*");
     assert.equal(pageTitleQuery("ＳＨＥＬＬ"), "title:shell*");
     assert.equal(pageTitleQuery(' ": () '), "");
+  });
+
+  it("matches Latin words at a word start and Japanese anywhere in a title", () => {
+    const titles = [
+      "Packing Thirty Liters for a Long Day",
+      "Reading the Trail Underfoot",
+      "How We Test a Shell Before Calling It Weatherproof",
+      "ウェザーラインシェルの手入れ",
+    ].map((title) => ({ title }));
+    function match(term: string) {
+      return titleMatches(titles, term, 10).map((result) => result.title);
+    }
+
+    assert.deepEqual(match("fo"), ["Packing Thirty Liters for a Long Day"]);
+    assert.deepEqual(match("test she"), [
+      "How We Test a Shell Before Calling It Weatherproof",
+    ]);
+    assert.deepEqual(match("シェル"), ["ウェザーラインシェルの手入れ"]);
+    assert.deepEqual(match("ｼｪﾙ"), ["ウェザーラインシェルの手入れ"]);
   });
 
   it("knows which market languages Shopify's predictive search matches in", () => {
