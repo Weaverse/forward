@@ -113,69 +113,78 @@ describe("predictive search", () => {
     const calls: { query: string; variables: Record<string, unknown> }[] = [];
     globalThis.fetch = async (_input, init) => {
       calls.push(JSON.parse(String(init?.body)));
-      return Response.json({
-        data: {
-          products: {
-            nodes: [
-              {
-                __typename: "Product",
-                id: "gid://shopify/Product/1",
-                title: "ウェザーラインシェル",
-                handle: "weatherline-shell",
-                trackingParameters: "_pos=1&_ss=r",
-                selectedOrFirstAvailableVariant: {
-                  id: "gid://shopify/ProductVariant/1",
-                  image: {
-                    url: IMAGE,
-                    altText: null,
-                    width: 1200,
-                    height: 1500,
+      return Response.json(
+        {
+          data: {
+            products: {
+              nodes: [
+                {
+                  __typename: "Product",
+                  id: "gid://shopify/Product/1",
+                  title: "ウェザーラインシェル",
+                  handle: "weatherline-shell",
+                  trackingParameters: "_pos=1&_ss=r",
+                  selectedOrFirstAvailableVariant: {
+                    id: "gid://shopify/ProductVariant/1",
+                    image: {
+                      url: IMAGE,
+                      altText: null,
+                      width: 1200,
+                      height: 1500,
+                    },
+                    price: { amount: "38000.0", currencyCode: "JPY" },
                   },
-                  price: { amount: "38000.0", currencyCode: "JPY" },
                 },
-              },
-              /* A search hit of another kind never lands in a group. */
-              {},
-            ],
-          },
-          collections: {
-            nodes: [
-              {
-                __typename: "Collection",
-                id: "gid://shopify/Collection/1",
-                title: "アウター",
-                handle: "outerwear",
-                trackingParameters: null,
-                image: null,
-              },
-            ],
-          },
-          pages: { nodes: [] },
-          articles: {
-            nodes: [
-              {
-                __typename: "Article",
-                id: "gid://shopify/Article/1",
-                title: "シェルの手入れ",
-                handle: "shell-care",
-                trackingParameters: null,
-                blog: { handle: "news" },
-                image: null,
-              },
-              /* Matched on its body only: predictive search would not list it. */
-              {
-                __typename: "Article",
-                id: "gid://shopify/Article/2",
-                title: "三十リットルの荷造り",
-                handle: "packing-thirty-liters",
-                trackingParameters: null,
-                blog: { handle: "news" },
-                image: null,
-              },
-            ],
+                /* A search hit of another kind never lands in a group. */
+                {},
+              ],
+            },
+            collections: {
+              nodes: [
+                {
+                  __typename: "Collection",
+                  id: "gid://shopify/Collection/1",
+                  title: "アウター",
+                  handle: "outerwear",
+                  trackingParameters: null,
+                  image: null,
+                },
+              ],
+            },
+            pages: { nodes: [] },
+            articles: {
+              nodes: [
+                {
+                  __typename: "Article",
+                  id: "gid://shopify/Article/1",
+                  /* Half-width katakana: the title filter folds it to シェル. */
+                  title: "ｼｪﾙの手入れ",
+                  handle: "shell-care",
+                  trackingParameters: null,
+                  blog: { handle: "news" },
+                  image: null,
+                },
+                /* Matched on its body only: predictive search would not list it. */
+                {
+                  __typename: "Article",
+                  id: "gid://shopify/Article/2",
+                  title: "三十リットルの荷造り",
+                  handle: "packing-thirty-liters",
+                  trackingParameters: null,
+                  blog: { handle: "news" },
+                  image: null,
+                },
+              ],
+            },
           },
         },
-      });
+        {
+          headers: {
+            "x-request-id": "jp-search-1",
+            "server-timing": "processing;dur=12",
+          },
+        },
+      );
     };
 
     const response = await proxy(
@@ -188,6 +197,9 @@ describe("predictive search", () => {
     );
 
     assert.equal(response.status, 200);
+    /* Storefront headers pass through as Hydrogen's handler passes them. */
+    assert.equal(response.headers.get("x-request-id"), "jp-search-1");
+    assert.equal(response.headers.get("server-timing"), null);
     /* One request, in the Japanese market: Shopify scopes it to what Japan
      * publishes, so nothing from another market can reach the results. */
     assert.equal(calls.length, 1);

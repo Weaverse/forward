@@ -22,7 +22,14 @@
 import { gql } from "@shopify/hydrogen";
 import type { PredictiveSearchData, StorefrontClient } from "@shopify/hydrogen";
 
-/** Shopify `LanguageCode`s predictive search supports (see the module doc). */
+/**
+ * Shopify `LanguageCode`s predictive search supports. Source:
+ * https://shopify.dev/docs/api/ajax/reference/predictive-search#supported-languages
+ * The docs list language names; each is mapped here to its `LanguageCode`
+ * (e.g. Moldovan → `MO`, Serbo-Croatian → `SH`, Portuguese (Brazil) →
+ * `PT_BR`). Re-check that page when Shopify adds a language: a language
+ * missing here still searches, through `search` instead.
+ */
 const PREDICTIVE_SEARCH_LANGUAGES = new Set([
   "AF",
   "SQ",
@@ -122,7 +129,10 @@ export const MARKET_SEARCH_QUERY = gql(`
               width
               height
             }
-            price { amount currencyCode }
+            price {
+              amount
+              currencyCode
+            }
           }
         }
       }
@@ -135,11 +145,11 @@ export const MARKET_SEARCH_QUERY = gql(`
         handle
         trackingParameters
         image {
-              url
-              altText
-              width
-              height
-            }
+          url
+          altText
+          width
+          height
+        }
       }
     }
     pages: search(
@@ -147,8 +157,7 @@ export const MARKET_SEARCH_QUERY = gql(`
       first: $editorialCandidates
       prefix: LAST
       types: [PAGE]
-    )
-      @include(if: $withPages) {
+    ) @include(if: $withPages) {
       nodes {
         ... on Page {
           __typename
@@ -172,13 +181,15 @@ export const MARKET_SEARCH_QUERY = gql(`
           title
           handle
           trackingParameters
-          blog { handle }
+          blog {
+            handle
+          }
           image {
-              url
-              altText
-              width
-              height
-            }
+            url
+            altText
+            width
+            height
+          }
         }
       }
     }
@@ -262,13 +273,21 @@ function titleMatches<T extends { title: string }>(
   term: string,
   limit: number,
 ): T[] {
-  const words = term.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const words = normalizeForMatch(term).split(/\s+/).filter(Boolean);
   return results
     .filter((result) => {
-      const title = result.title.toLocaleLowerCase();
+      const title = normalizeForMatch(result.title);
       return words.every((word) => title.includes(word));
     })
     .slice(0, limit);
+}
+
+/**
+ * NFKC folds full-width Latin and half-width katakana into their usual forms,
+ * so "ｼｪﾙ" matches "シェル" and "ＳＨＥＬＬ" matches "shell".
+ */
+function normalizeForMatch(text: string): string {
+  return text.normalize("NFKC").toLocaleLowerCase();
 }
 
 function nodesOf<T>(connection: { nodes?: unknown[] } | null | undefined): T[] {
@@ -276,6 +295,12 @@ function nodesOf<T>(connection: { nodes?: unknown[] } | null | undefined): T[] {
     (node): node is T =>
       node != null && typeof node === "object" && "id" in node,
   );
+}
+
+export interface MarketSearchResult {
+  data: PredictiveSearchData;
+  /** The Storefront API response headers, as Hydrogen's handler forwards them. */
+  headers: Headers;
 }
 
 /**
@@ -286,7 +311,7 @@ export async function searchInMarket(
   storefrontClient: StorefrontClient,
   { term, limit, types, unavailableProducts }: MarketSearchOptions,
   signal?: AbortSignal,
-): Promise<PredictiveSearchData> {
+): Promise<MarketSearchResult> {
   const empty: Items = {
     products: [],
     collections: [],
@@ -295,7 +320,7 @@ export async function searchInMarket(
     queries: [],
   };
   if (term === "" || types.length === 0) {
-    return { term, total: 0, items: empty };
+    return { data: { term, total: 0, items: empty }, headers: new Headers() };
   }
 
   const result = await storefrontClient.graphql(MARKET_SEARCH_QUERY, {
@@ -337,12 +362,15 @@ export async function searchInMarket(
     queries: [],
   };
   return {
-    term,
-    total:
-      items.products.length +
-      items.collections.length +
-      items.pages.length +
-      items.articles.length,
-    items,
+    data: {
+      term,
+      total:
+        items.products.length +
+        items.collections.length +
+        items.pages.length +
+        items.articles.length,
+      items,
+    },
+    headers: result.headers,
   };
 }

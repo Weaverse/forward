@@ -77,18 +77,34 @@ async function marketSearch({
     );
   }
   try {
-    const data = await searchInMarket(
+    const { data, headers } = await searchInMarket(
       storefrontClient,
       options,
       request.signal,
     );
-    return { type: "json" as const, data };
+    return {
+      type: "json" as const,
+      data,
+      headers: proxyResponseHeaders(headers),
+    };
   } catch (error) {
     if (!request.signal.aborted) {
       console.error("[predictive-search] market search failed", error);
     }
     return predictiveSearchError("Predictive search request failed");
   }
+}
+
+/**
+ * The upstream headers minus the ones that describe the upstream body, as
+ * Hydrogen's `createProxyResponseHeaders` does (it is not exported).
+ */
+function proxyResponseHeaders(upstream: Headers): Headers {
+  const headers = new Headers(upstream);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  headers.delete("server-timing");
+  return headers;
 }
 
 function predictiveSearchError(message: string) {
