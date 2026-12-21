@@ -134,8 +134,9 @@ from scaffolded copies).
   language over English and passes it as `staticContent`; a Studio translation
   still wins. A new English key needs the same key in every bundle (a test
   checks keys and `{{placeholders}}`). Copy is never hardcoded in markup:
-  client components use `useT()`, Server Components render text through `<T k>` (so Studio's live edits reach it) and
-  use `getTranslator(locale)` only for attributes and metadata. Server
+  client components use `useT()`, Server Components render text through
+  `<T k>` (so Studio's live edits reach it) and use `getTranslator(locale)`
+  only for attributes and metadata. Server
   components that DOM tests render take the page's `t` as a prop. Every path
   resolves through the SDK's `createTranslate` (typed by `createTranslator`
   on the server, the root provider's `t` in the browser), which never resolves
