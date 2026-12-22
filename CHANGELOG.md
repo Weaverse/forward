@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.22
+
+- [feature] Sections with nothing selected show Weaverse's placeholder art: heroes, slides and editorial images keep their image slot, and the product strip, product tiles and collection index show placeholder cards instead of an empty row (#183)
+- [feature] New sections start from placeholder images and link only to pages every store has, such as `/shop` and `/journal`. The repair links in the product details and "Repair and journal" sections are empty by default and hidden until you set them (#183)
+- [fix] Predictive search lists journal articles in every market (#187)
+- [fix] Predictive search returns results in the Japan market. Shopify's predictive search does not support Japanese, so markets in an unsupported language use the full search query in their own market (#182)
+- [fix] The footer and the account overview no longer link to pages of the demo store: the hardcoded "Field guide" links and the "Repair desk" card are gone, and every footer link column comes from the store's `footer` menu (#185)
+- [fix] Next.js 16.5.3 includes the security fixes of 16.5.2: Server Action redirects, link prefetching, the proxy, image optimization and HEAD requests to streaming route handlers
+- [fix] Signing in and out under `next dev` updates the cart's customer, as production builds do
+- Upgrade `@shopify/hydrogen` to 2026.10.5, `@weaverse/hydrogen` to 6.9.0, Next.js to 16.5.3 and Vite+ to 1.11.1, with other minor dependencies
+
 ## 2026.12.8
 
 - [breaking] Forward runs on Next.js Cache Components. Page routes move from `src/app/[locale]/` to `src/app/[mode]/[locale]/`, and the route options `revalidate`, `dynamic`, `fetchCache` and `runtime` no longer build: storefronts with their own routes need to move them and drop those options. A missing page now answers 200 with `noindex` instead of 404, and Shopify URL redirects happen in the browser instead of as a 301/308. Redirects made in the proxy, such as `/collections/all` to `/shop`, keep their status (#180)
