@@ -36,29 +36,29 @@
     "check": "bun run typecheck && bun run lint && bun run format:check && bun run test && bun run check:graphql && bun run build && bun run check:theme && bun run check:routes"
   },
   "dependencies": {
-    "@shopify/hydrogen": "2026.10.4",
-    "@weaverse/hydrogen": "6.8.0",
+    "@shopify/hydrogen": "2026.10.5",
+    "@weaverse/hydrogen": "6.9.0",
     "class-variance-authority": "0.7.1",
-    "next": "16.5.1",
+    "next": "16.5.3",
     "parse5": "8.1.1",
     "react": "19.3.1",
     "react-country-flag": "3.1.0",
     "react-dom": "19.3.1",
-    "react-svg-credit-card-payment-icons": "6.0.4"
+    "react-svg-credit-card-payment-icons": "6.2.0"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "21.0.4",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
-    "@testing-library/user-event": "14.6.14",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.8.0",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
-    "vite-plus": "1.9.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+    "vite-plus": "1.11.1"
   }
 }
