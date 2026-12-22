@@ -88,6 +88,8 @@ For a guided walkthrough, see the [Next.js quickstart](https://weaverse.io/docs/
 
 Markets are declared in `src/lib/i18n/locales.ts`. Keep them aligned with your Shopify Markets configuration and author localized content in Studio. The default market uses unprefixed URLs; other markets use a locale prefix, such as `/de-de/shop`.
 
+The theme's own copy (buttons, labels, empty states) ships in English in `src/translations/en.json`, with German, French and Japanese bundles for the matching markets. A translation published in Studio overrides the bundled one, and a key a bundle leaves out falls back to English.
+
 See [Studio integration](https://weaverse.io/docs/nextjs/studio) and [Markets and translations](https://weaverse.io/docs/nextjs/markets-translations) for more.
 
 ### Content Security Policy
