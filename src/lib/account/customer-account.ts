@@ -99,22 +99,11 @@ export function createCustomerAccountRuntime(
     config,
     customerSession,
     cartHandlers,
-    // ponytail: `@shopify/hydrogen/customer-account` 2026.10.3 has no
-    // `development` build while `@shopify/hydrogen` has one, so under
-    // `next dev` the cart handlers carry the dev build's cart-sync brand, the
-    // account handlers look for the production one, and passing
-    // `cartServerHandlers` throws on every account request. `next dev` signs
-    // in and out without touching the cart (the cart handlers still attach
-    // the customer to a first cart); production builds and the tests, which
-    // load the production entries, keep the sync. Drop the branch once that
-    // export gains a `development` condition.
-    handlers:
-      process.env.NODE_ENV === "development"
-        ? createCustomerAccountServerHandlers(options)
-        : createCustomerAccountServerHandlers({
-            ...options,
-            cartServerHandlers: cartHandlers,
-          }),
+    // Sign-in, refresh and sign-out sync the cart's buyer identity.
+    handlers: createCustomerAccountServerHandlers({
+      ...options,
+      cartServerHandlers: cartHandlers,
+    }),
   };
 }
 
