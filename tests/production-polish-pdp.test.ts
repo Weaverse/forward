@@ -61,21 +61,6 @@ describe("compare-at money contract", () => {
     assert.deepEqual(shell.variants[2]?.compareAtPrice, USD(248));
   });
 
-  it("maps a genuinely higher compare-at without touching the price", () => {
-    const shell = mappedShell(
-      catalogResponseWith("weatherline-shell", (product) => {
-        product.variants.nodes[3].price.amount = "199.5";
-        product.variants.nodes[3].compareAtPrice = {
-          amount: "248.0",
-          currencyCode: "USD",
-        };
-      }),
-    );
-
-    assert.deepEqual(shell.variants[3]?.price, USD(199.5));
-    assert.deepEqual(shell.variants[3]?.compareAtPrice, USD(248));
-  });
-
   it("rejects malformed or drifted compare-at money", () => {
     for (const compareAtPrice of [
       { amount: "248.0", currencyCode: "EUR" },

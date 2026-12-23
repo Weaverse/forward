@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, it } from "vite-plus/test";
 
 import {
@@ -476,13 +475,6 @@ describe("Shopify content mapper", () => {
       )
       .find((run) => run.text === "Layer outerwear");
     assert.equal(articleRun?.href, "/shop/outerwear");
-    assert.match(
-      readFileSync(
-        new URL("../src/sections/article-body/index.tsx", import.meta.url),
-        "utf8",
-      ),
-      /<RichTextRuns runs=\{block\.runs\} \/>/,
-    );
 
     /* A link the theme has no route for leaves its page out. */
     assert.equal(

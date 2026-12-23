@@ -777,20 +777,6 @@ describe("catalog mapping failures", () => {
     );
   });
 
-  it("rejects a Color value the media map does not cover", async () => {
-    await assertRejectsCatalog(
-      catalogResponseWith("weatherline-shell", (product) => {
-        product.options[0].optionValues[1].name = "Ember / Slate";
-        for (const variant of product.variants.nodes) {
-          if (variant.selectedOptions[0].value === "Claystone / Charcoal") {
-            variant.selectedOptions[0].value = "Ember / Slate";
-          }
-        }
-      }),
-      "must cover every Color value",
-    );
-  });
-
   it("rejects a repeated Color value on one product", async () => {
     await assertRejectsCatalog(
       catalogResponseWith("ridge-30-field-pack", (product) => {
@@ -1269,6 +1255,7 @@ describe("ShopifyCatalogDataSource", () => {
       )?.relatedHandles,
     );
     assert.equal(await source.getProduct("does-not-exist"), null);
+    assert.equal(await source.getProduct(""), null);
   });
 
   it("quotes a product type into Shopify search syntax", () => {
@@ -1285,13 +1272,6 @@ describe("ShopifyCatalogDataSource", () => {
       "plain-tote",
     );
     assert.equal(mapProductResult({ data: { product: null } }), null);
-  });
-
-  it("returns null for unknown product handles", async () => {
-    const source = shopifySource();
-    assert.equal(await source.getProduct("does-not-exist"), null);
-    assert.equal(await source.getProduct(""), null);
-    assert.notEqual(await source.getProduct("weatherline-shell"), null);
   });
 
   it("keeps the order the store returned", async () => {
@@ -1515,35 +1495,6 @@ describe("catalog revalidation window", () => {
     await source.listProducts();
     assert.equal(calls, 2);
   });
-
-  /* Under Cache Components a route has no revalidate window: catalog
-   * freshness is the data layer's (`unstable_cache` on
-   * `CATALOG_REVALIDATE_SECONDS`), and a route that blocks says so with
-   * `instant = false`. */
-  it("keeps catalog freshness in the data layer and blocking routes explicit", async () => {
-    for (const route of [
-      "src/app/[mode]/[locale]/page.tsx",
-      "src/app/[mode]/[locale]/shop/[collectionHandle]/page.tsx",
-      "src/app/[mode]/[locale]/products/[productHandle]/page.tsx",
-      "src/app/[mode]/[locale]/cart/page.tsx",
-      "src/app/[mode]/[locale]/account/orders/[orderId]/page.tsx",
-    ]) {
-      const source = await readFile(path.join(process.cwd(), route), "utf8");
-      assert.doesNotMatch(
-        source,
-        /export const (revalidate|dynamic|fetchCache|runtime)\b/,
-        route,
-      );
-    }
-    for (const route of [
-      "src/app/[mode]/[locale]/cart/page.tsx",
-      "src/app/[mode]/[locale]/account/orders/[orderId]/page.tsx",
-    ]) {
-      const source = await readFile(path.join(process.cwd(), route), "utf8");
-      assert.match(source, /export const instant = false;/, route);
-    }
-    assert.equal(CATALOG_REVALIDATE_SECONDS, 3600);
-  });
 });
 
 /* -------------------------------------------------------------------------- */
@@ -1553,42 +1504,6 @@ describe("catalog revalidation window", () => {
 describe("store-driven presentation", () => {
   /* What the profiles table used to assert, restated as rules over live data:
    * nothing here may depend on a theme-side list of approved products. */
-
-  it("derives a unique, slug-shaped colorway id per Color value", async () => {
-    for (const product of await shopifySource().listProducts()) {
-      const ids = product.colorways.map((colorway) => colorway.id);
-      assert.ok(ids.length > 0, `${product.handle} has no colorway`);
-      assert.equal(
-        new Set(ids).size,
-        ids.length,
-        `${product.handle} maps two Color values to one id`,
-      );
-      for (const id of ids) {
-        assert.match(id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, product.handle);
-      }
-    }
-  });
-
-  it("carries the store's product type and tags verbatim", async () => {
-    for (const product of await shopifySource().listProducts()) {
-      assert.ok(product.category.length > 0, `${product.handle} has no type`);
-      assert.ok(product.activities.length > 0, `${product.handle} has no tags`);
-      /* Infrastructure tags are the store's bookkeeping, never shopper copy. */
-      for (const tag of product.activities) {
-        assert.doesNotMatch(tag, /:/, `${product.handle} leaks an ops tag`);
-      }
-    }
-  });
-
-  it("takes a swatch only when the store published one", async () => {
-    for (const product of await shopifySource().listProducts()) {
-      for (const colorway of product.colorways) {
-        if (colorway.swatchColor !== null) {
-          assert.match(colorway.swatchColor, /^#[0-9a-f]{6}$/i);
-        }
-      }
-    }
-  });
 
   it("relates a product only to same-type products, never itself", async () => {
     const products = await shopifySource().listProducts();

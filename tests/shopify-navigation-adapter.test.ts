@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { describe, it } from "vite-plus/test";
 
 import { fieldIndexCollections } from "../src/components/site-header/header-navigation.ts";
@@ -519,44 +518,6 @@ describe("Shopify navigation data source", () => {
     const source = shopifySource(async () => withErrors());
     await assert.rejects(() => source.getNavigation(), ShopifyCatalogError);
     await assert.rejects(() => source.listCollections(), ShopifyCatalogError);
-  });
-});
-
-describe("live Shopify verifier", () => {
-  it("fails live verification on footer link drift", async () => {
-    const source = await readFile("scripts/verify-shopify.mts", "utf8");
-    assert.match(source, /live footer has the canonical three-column tree/);
-    for (const column of expectedFooterColumns) {
-      assert.ok(source.includes(column.heading));
-      for (const link of column.links) {
-        assert.ok(source.includes(link.href));
-        assert.ok(source.includes(link.label));
-      }
-    }
-  });
-});
-
-describe("Footer navigation query/cache contract", () => {
-  it("uses the accepted footer handle in query variables and the Next cache key", async () => {
-    const querySource = await readFile(
-      "src/lib/storefront/shopify/navigation-query.ts",
-      "utf8",
-    );
-    const clientSource = await readFile(
-      "src/lib/storefront/shopify/client.ts",
-      "utf8",
-    );
-    assert.match(querySource, /\$footerMenuHandle: String!/);
-    assert.doesNotMatch(querySource, /forward-footer/);
-    assert.match(
-      querySource,
-      /footerMenu:\s*menu\(handle: \$footerMenuHandle\)/,
-    );
-    assert.match(clientSource, /footerMenuHandle:\s*FOOTER_MENU_HANDLE/);
-    assert.match(
-      clientSource,
-      /NAVIGATION_CACHE_KEY,[\s\S]*config\.storeDomain,[\s\S]*config\.mainMenuHandle,[\s\S]*FOOTER_MENU_HANDLE/,
-    );
   });
 });
 

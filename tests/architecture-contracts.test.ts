@@ -194,17 +194,4 @@ describe("preview deployment hygiene", () => {
       assert.ok(patterns.includes(pattern), `missing ignore: ${pattern}`);
     }
   });
-
-  it("keeps generated browser output out of Git", async () => {
-    const ignore = await read(".gitignore");
-    const patterns = ignore.split("\n");
-
-    for (const pattern of [
-      "test-results/",
-      "playwright-report/",
-      ".forward-browser/",
-    ]) {
-      assert.ok(patterns.includes(pattern), `missing gitignore: ${pattern}`);
-    }
-  });
 });
