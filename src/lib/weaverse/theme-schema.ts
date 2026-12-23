@@ -10,9 +10,10 @@
  * instead of in the component registry.
  */
 
-import type {
-  WeaverseNextI18n,
-  WeaverseNextThemeSchema,
+import {
+  toThemeRoutes,
+  type WeaverseNextI18n,
+  type WeaverseNextThemeSchema,
 } from "@weaverse/hydrogen/next";
 
 import {
@@ -24,6 +25,7 @@ import {
   localeTag,
 } from "@/lib/i18n/locales";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
+import { ROUTE_TEMPLATES } from "@/lib/routes/route-templates";
 
 import { editorialImagerySettings } from "./settings/editorial-imagery";
 import { footerSettings } from "./settings/footer";
@@ -64,16 +66,12 @@ export const themeSchema: WeaverseNextThemeSchema = {
     translation: true,
     staticContent: STATIC_CONTENT,
   },
-  /* Where Forward's routes differ from the Shopify convention, so Studio's
-   * page selector can navigate to them (Weaverse/weaverse#518). `:handle` is
-   * the page's own handle. */
-  routes: {
+  /* Where Studio's page selector finds each page type. Hydrogen has no route
+   * for all products, and its article paths must name the blog. */
+  routes: toThemeRoutes(ROUTE_TEMPLATES, {
     ALL_PRODUCTS: "/shop",
-    COLLECTION: "/shop/:handle",
-    COLLECTION_LIST: "/categories",
-    BLOG: "/archive/:handle",
     ARTICLE: "/journal/:handle",
-  },
+  }),
 };
 
 export type {
