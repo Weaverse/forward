@@ -182,6 +182,7 @@ describe("Shopify routes in the proxy", () => {
         "/de-de/apps/reviews?page=2",
         {
           cookie: "cart=secret; theme=dark; forward_customer_account=sealed",
+          "x-vercel-oidc-token": "secret",
         },
         { method: "POST", body: "rating=5" },
       ),
@@ -201,6 +202,7 @@ describe("Shopify routes in the proxy", () => {
     assert.equal(upstream.method, "POST");
     assert.equal(await upstream.text(), "rating=5");
     assert.equal(upstream.headers.get("cookie"), "theme=dark");
+    assert.equal(upstream.headers.get("x-vercel-oidc-token"), null);
   });
 
   it("redirects a catalog URL written with Forward's old params", async () => {

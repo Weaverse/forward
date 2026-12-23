@@ -74,8 +74,14 @@ export function appProxyHandlers() {
  * The request as an app may see it. Hydrogen forwards the request's cookies,
  * and Forward's own hold the cart key and the customer session.
  */
-export function withoutPrivateCookies(request: Request): Request {
+export function withoutPrivateHeaders(request: Request): Request {
   const headers = new Headers(request.headers);
+  /* Vercel's own headers can carry the deployment's identity token. */
+  for (const name of [...headers.keys()]) {
+    if (name.startsWith("x-vercel-")) {
+      headers.delete(name);
+    }
+  }
   const cookies = (headers.get("cookie") ?? "")
     .split(";")
     .map((cookie) => cookie.trim())

@@ -59,7 +59,7 @@ import { SHOPIFY_I18N } from "@/lib/i18n/shopify-i18n";
 import {
   appProxyHandlers,
   isAppProxyPath,
-  withoutPrivateCookies,
+  withoutPrivateHeaders,
 } from "@/lib/routes/app-proxy";
 import { ROUTE_TEMPLATES } from "@/lib/routes/route-templates";
 import {
@@ -365,7 +365,7 @@ function shopifyRoute(incoming: NextRequest): Promise<Response | null> | null {
     return discountLinkResponse(incoming);
   }
   const appProxy = isAppProxyPath(path);
-  const request = appProxy ? withoutPrivateCookies(incoming) : incoming;
+  const request = appProxy ? withoutPrivateHeaders(incoming) : incoming;
   const context = createShopifyRouteContext(request);
   if (context === null) {
     return null;
