@@ -144,3 +144,39 @@ export function toHydrogenProductInput(
     adjacentVariants: variants,
   };
 }
+
+interface CartMessage {
+  message: string;
+  code?: string | null;
+}
+
+interface CartMessageGroup {
+  userErrors: readonly CartMessage[];
+  warnings: readonly CartMessage[];
+}
+
+/**
+ * What the cart page tells the shopper went wrong. Shopify reports every
+ * discount code as not honored once the cart is empty, which says nothing
+ * useful, so those warnings are left out then.
+ */
+export function cartErrorMessages(
+  errors: {
+    cart: CartMessageGroup;
+    network: readonly { message: string }[];
+    lines: ReadonlyMap<string, CartMessageGroup>;
+  },
+  isEmpty: boolean,
+): string[] {
+  return [
+    ...errors.cart.userErrors,
+    ...errors.cart.warnings.filter(
+      ({ code }) => !(isEmpty && code?.startsWith("DISCOUNT_")),
+    ),
+    ...errors.network,
+    ...Array.from(errors.lines.values()).flatMap((group) => [
+      ...group.userErrors,
+      ...group.warnings,
+    ]),
+  ].map(({ message }) => message);
+}

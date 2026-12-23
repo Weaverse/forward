@@ -5,6 +5,7 @@ import { Link } from "@/components/link";
 import { productPath } from "@/lib/routes/route-templates";
 
 import {
+  cartErrorMessages,
   cartLineOptions,
   formatShopifyMoney as money,
   type ShopifyCartLineData,
@@ -132,15 +133,7 @@ export function ShopifyCartView() {
   const discountCodes = (cart.discountCodes ?? [])
     .filter(({ applicable }) => applicable)
     .map(({ code }) => code);
-  const errorMessages = [
-    ...errors.cart.userErrors.map(({ message }) => message),
-    ...errors.cart.warnings.map(({ message }) => message),
-    ...errors.network.map(({ message }) => message),
-    ...Array.from(errors.lines.values()).flatMap((group) => [
-      ...group.userErrors.map(({ message }) => message),
-      ...group.warnings.map(({ message }) => message),
-    ]),
-  ];
+  const errorMessages = cartErrorMessages(errors, lines.length === 0);
 
   return (
     <div className="mx-auto w-full max-w-page px-page-gutter pt-26.25 pb-section-block-bottom">
