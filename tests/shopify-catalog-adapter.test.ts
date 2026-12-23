@@ -10,6 +10,7 @@ import {
 import {
   type CatalogQueryResult,
   createCatalogQueryExecutor,
+  createSearchQueryExecutor,
   relatedProductsQuery,
 } from "../src/lib/storefront/shopify/client.ts";
 import {
@@ -263,6 +264,28 @@ describe("Hydrogen catalog client seam", () => {
         assert.equal(error.message.includes(SYNTHETIC_PRIVATE_TOKEN), false);
         return true;
       });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it("tells a cursor Shopify rejects apart from other failures", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () =>
+      Response.json({ data: null, errors: [{ message: "Malformed cursor" }] });
+    try {
+      const execute = createSearchQueryExecutor(
+        {
+          storeDomain: SYNTHETIC_STORE_DOMAIN,
+          mainMenuHandle: DEFAULT_MAIN_MENU_HANDLE,
+          privateStorefrontToken: SYNTHETIC_PRIVATE_TOKEN,
+        },
+        { useNextCache: false },
+      );
+      await assert.rejects(
+        () => execute({ term: "shell", first: 12, endCursor: "bad" }),
+        InvalidCursorError,
+      );
     } finally {
       globalThis.fetch = originalFetch;
     }

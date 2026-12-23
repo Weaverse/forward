@@ -14,7 +14,7 @@ import CollectionToolbar from "@/sections/main-collection/toolbar";
 import { COLLECTION_FIXTURES } from "../fixtures/storefront/collections";
 import { FILTER_FIXTURES } from "../fixtures/storefront/filters";
 import { PRODUCT_FIXTURES } from "../fixtures/storefront/products";
-import { renderWithCart as render } from "./harness";
+import { renderWithCart as render, shell } from "./harness";
 import { currentRoute, setRoute } from "./preload";
 
 const COLLECTION = COLLECTION_FIXTURES[0];
@@ -45,9 +45,9 @@ function routeContext(
   };
 }
 
-function renderBrowse(query: string, context = routeContext()) {
+function browse(query: string, context = routeContext()) {
   setRoute(PATH, query);
-  return render(
+  return (
     <BrowseProvider
       data={{
         id: COLLECTION?.id ?? null,
@@ -63,8 +63,12 @@ function renderBrowse(query: string, context = routeContext()) {
           <CollectionProductGrid />
         </CollectionContent>
       </StorefrontDataProvider>
-    </BrowseProvider>,
+    </BrowseProvider>
   );
+}
+
+function renderBrowse(query: string, context = routeContext()) {
+  return render(browse(query, context));
 }
 
 describe("collection browse", () => {
@@ -229,6 +233,25 @@ describe("collection browse", () => {
       `${PATH}?filter.v.availability=1&sort_by=price-ascending`,
       `${PATH}?filter.v.availability=1&filter.v.price.gte=50&sort_by=price-ascending`,
     ]);
+  });
+
+  it("adds a history entry for a facet picked again on another page", () => {
+    function inStock(container: Element) {
+      const link = container.querySelector<HTMLAnchorElement>(
+        "a[href*='filter.v.availability=1']",
+      );
+      assert.ok(link);
+      return link;
+    }
+    const { container, rerender } = renderBrowse("");
+    fireEvent.click(inStock(container));
+    /* The shopper pages on before the facet loads. */
+    rerender(shell(browse("after=z")));
+    fireEvent.click(inStock(container));
+    assert.deepEqual(currentRoute().pushed, [
+      `${PATH}?filter.v.availability=1`,
+    ]);
+    assert.deepEqual(currentRoute().replaced, []);
   });
 
   it("clears facets on click and keeps the order", () => {

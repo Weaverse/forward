@@ -58,12 +58,21 @@ test.describe("standard browse events", () => {
       .poll(async () => (await sent()).at(-1)?.result)
       .toEqual({ productsCount: expect.any(Number) });
 
+    const update = (await sent()).length;
+    await page.getByLabel("Sort").selectOption("price-ascending");
+    await page.getByRole("button", { name: "Apply" }).first().click();
+    await expect(page).toHaveURL(/sort_by=price-ascending/);
+    await expect.poll(async () => (await sent()).length).toBe(update + 1);
+    await page.goBack();
+    await expect(page).toHaveURL(/sort_by=price-descending/);
+
     /* Back shows an earlier page; it is not a new choice. */
     await page.goBack();
     await expect(page).toHaveURL(/outerwear$/);
     await expect(page.getByLabel("Sort")).toHaveValue("collection-default");
     expect(await names()).toEqual([
       "shopify:collection:view",
+      "shopify:collection:update",
       "shopify:collection:update",
     ]);
   });

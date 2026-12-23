@@ -54,12 +54,15 @@ export function BrowseProvider({
   const router = useRouter();
   const pathname = usePathname();
   const urlSearch = useSearchParams().toString();
-  /** The URL last asked for, until the router shows it. */
-  const requested = useRef<string | null>(null);
+  /** URLs asked for, oldest first, until the router shows the last one. */
+  const requested = useRef<string[]>([]);
 
   useEffect(() => {
-    if (requested.current === browseUrl(pathname, urlSearch)) {
-      requested.current = null;
+    /* Rapid changes can show an earlier one on the way. Any other URL means
+     * the shopper went somewhere else, and the requests are off. */
+    const shown = requested.current.indexOf(browseUrl(pathname, urlSearch));
+    if (shown === -1 || shown === requested.current.length - 1) {
+      requested.current = [];
     }
   }, [pathname, urlSearch]);
 
@@ -67,7 +70,7 @@ export function BrowseProvider({
     const href = browseUrl(pathname, search.replace(/^\?/, ""));
     if (href === browseUrl(pathname, urlSearch)) {
       /* Undone before it loaded: there is nowhere left to go. */
-      requested.current = null;
+      requested.current = [];
       stopNavigationProgress();
       router.replace(href, { scroll: false });
       return;
@@ -76,12 +79,12 @@ export function BrowseProvider({
      * undoes one filter at a time. Hydrogen asks again for a URL that a rapid
      * second change made the router skip; that is the same entry. */
     startNavigationProgress(href);
-    if (requested.current === href) {
+    if (requested.current.at(-1) === href) {
       router.replace(href, { scroll: false });
     } else {
       router.push(href, { scroll: false });
+      requested.current.push(href);
     }
-    requested.current = href;
   }
 
   return (
