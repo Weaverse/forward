@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026.12.23
+
+- [breaking] Catalog URLs use Shopify's own filter and sort params, such as `filter.v.price.gte=10` and `sort_by=price-ascending`. Old catalog URLs redirect to the new form in every market, but storefronts with their own code that reads or writes `sort`, `price-min`, `price-max` or JSON `filter.*` params need to move it to the new params (#195)
+- [feature] Shopify discount links work: `/discount/<code>` applies the code to the shopper's cart, or to a new one, then redirects. The cart page lists the codes that apply (#195)
+- [feature] App proxy URLs (`/apps`, `/a`, `/community`, `/tools`) can be forwarded to the store with the new `APP_PROXY_PREFIXES` variable. It is off by default, and the cart and customer session cookies are never forwarded (#195)
+- [feature] The search page uses Shopify's product search in the page's market, with the store's total count and pagination. Ranking and matching are now Shopify's, so results can differ from before (#195)
+- [feature] Collection, all-products and search pages send Shopify's standard collection view, collection update and search update events (#195)
+- [fix] An invalid page cursor in the URL shows the first page instead of an error (#195)
+- [fix] Links with a query or fragment in Shopify articles, pages and policies work, and no longer hide the whole page (#195)
+- [fix] Emptying a cart that has a discount code no longer announces the code as rejected to screen readers (#195)
+- Product, collection, blog, article, page and policy links are built in one place, `src/lib/routes/route-templates.ts` (#195)
+
 ## 2026.12.22
 
 - [feature] Sections with nothing selected show Weaverse's placeholder art: heroes, slides and editorial images keep their image slot, and the product strip, product tiles and collection index show placeholder cards instead of an empty row (#183)
