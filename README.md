@@ -8,7 +8,7 @@ Forward is an open-source Shopify storefront theme built with Next.js App Router
 
 - Visual page composition with reusable sections, resource pickers and theme settings in Weaverse Studio.
 - Product pages, collection browsing with filters, sorting and pagination, a collection list, and search.
-- Shopify Cart API integration and checkout handoff.
+- Shopify Cart API integration, discount links (`/discount/<code>`) and checkout handoff.
 - Customer Account sign-in, profile, order history and addresses when configured.
 - Shopify Markets routing, localized prices and dates, and translation authoring in Studio.
 - Custom pages, blogs, articles and store policies, with page metadata, robots and sitemap support.
@@ -93,6 +93,10 @@ See [Studio integration](https://weaverse.io/docs/nextjs/studio) and [Markets an
 ### Content Security Policy
 
 Forward sends a report-only Content Security Policy: browsers log violations and block nothing. Set `CSP_MODE=enforce` to block anything the policy does not allow, or `CSP_MODE=off` to send no policy. Before enforcing, add the origins of any third-party scripts, embeds or fonts your store loads to `THEME_DIRECTIVES` in `src/lib/security/content-security-policy.ts`, and check the browser console for violations. Weaverse Studio's sources are added automatically while it edits the page. If your store has its own domain, set `PUBLIC_CHECKOUT_DOMAIN` to it: Shopify serves uploaded videos from that domain.
+
+### Shopify app pages
+
+Some apps (reviews, wishlists, loyalty, digital downloads) serve pages from app proxy URLs: `/apps/*`, `/a/*`, `/community/*` or `/tools/*`. To forward them to your store, list the prefixes your apps use, such as `APP_PROXY_PREFIXES=apps,a`. Forwarded pages run on your storefront's own domain, so list only prefixes of apps you trust. The cart and customer session cookies are never forwarded.
 
 ## Project structure
 

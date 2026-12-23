@@ -74,6 +74,7 @@ export const STATIC_CONTENT = {
     items: "Cart items",
     summary: "Order summary",
     subtotal: "Subtotal",
+    discount: "Discount",
     delivery: "Delivery",
     deliveryNote: "Calculated by Shopify at checkout",
     total: "Total",

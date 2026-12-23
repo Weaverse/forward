@@ -129,6 +129,9 @@ export function ShopifyCartView() {
   const errors = useShopifyCart((state) => state.errors);
   const pendingLines = useShopifyCart((state) => state.pending.lines);
   const lines = cart.lines.nodes;
+  const discountCodes = (cart.discountCodes ?? [])
+    .filter(({ applicable }) => applicable)
+    .map(({ code }) => code);
   const errorMessages = [
     ...errors.cart.userErrors.map(({ message }) => message),
     ...errors.cart.warnings.map(({ message }) => message),
@@ -174,6 +177,14 @@ export function ShopifyCartView() {
               <span>{t("cart.subtotal")}</span>
               <strong>{money(cart.cost.subtotalAmount, locale)}</strong>
             </div>
+            {discountCodes.length === 0 ? null : (
+              <div className={CART_SUMMARY_ROW}>
+                <span>{t("cart.discount")}</span>
+                <strong className="wrap-anywhere">
+                  {discountCodes.join(", ")}
+                </strong>
+              </div>
+            )}
             <div className={CART_SUMMARY_ROW}>
               <span>{t("cart.delivery")}</span>
               <span>{t("cart.deliveryNote")}</span>

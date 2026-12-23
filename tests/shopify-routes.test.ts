@@ -10,10 +10,41 @@ const ORIGIN = "https://forward.example";
 const SAVED_ENV = { ...process.env };
 const REAL_FETCH = globalThis.fetch;
 
-function request(path: string): NextRequest {
+function request(
+  path: string,
+  headers: Record<string, string> = {},
+  init: { method?: string; body?: string } = {},
+): NextRequest {
   return new NextRequest(`${ORIGIN}${path}`, {
-    headers: { "x-forwarded-for": "203.0.113.7" },
+    ...init,
+    headers: { "x-forwarded-for": "203.0.113.7", ...headers },
   });
+}
+
+/** Answers the cart operations a discount link makes, and records them. */
+function stubCart(existingCodes: string[] | null) {
+  const calls: { operation: string; variables: Record<string, unknown> }[] = [];
+  const cart = {
+    id: "gid://shopify/Cart/abc?key=secret",
+    discountCodes: (existingCodes ?? []).map((code) => ({
+      code,
+      applicable: true,
+    })),
+  };
+  globalThis.fetch = async (_input, init) => {
+    const { query, variables } = JSON.parse(String(init?.body));
+    const operation = /(?:query|mutation)\s+(\w+)/.exec(query)?.[1] ?? "";
+    calls.push({ operation, variables });
+    const payload = { cart, userErrors: [], warnings: [] };
+    return Response.json({
+      data: {
+        cart: existingCodes === null ? null : cart,
+        cartCreate: payload,
+        cartDiscountCodesUpdate: payload,
+      },
+    });
+  };
+  return calls;
 }
 
 describe("Shopify routes in the proxy", () => {
@@ -77,6 +108,99 @@ describe("Shopify routes in the proxy", () => {
       assert.equal(response.headers.get("x-middleware-next"), "1", path);
       assert.equal(response.headers.get("x-middleware-rewrite"), null, path);
     }
+  });
+
+  it("creates a cart for a discount link, with a cookie scripts cannot read", async () => {
+    const calls = stubCart(null);
+
+    const response = await proxy(
+      request("/de-de/discount/SAVE10?redirect=/shop&utm_source=mail"),
+    );
+
+    assert.equal(response.status, 303);
+    assert.equal(
+      response.headers.get("location"),
+      `${ORIGIN}/de-de/shop?utm_source=mail`,
+    );
+    const [cookie = "", ...others] = response.headers.getSetCookie();
+    assert.deepEqual(others, []);
+    assert.match(cookie, /^cart=abc/);
+    assert.match(cookie, /HttpOnly/);
+    assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+    const create = calls.at(-1);
+    assert.deepEqual(create?.variables.input, { discountCodes: ["SAVE10"] });
+    assert.equal(create?.variables.country, "DE");
+  });
+
+  it("adds a discount link's code to the codes the cart already has", async () => {
+    const calls = stubCart(["WELCOME"]);
+
+    const response = await proxy(
+      request("/discount/SAVE10", { cookie: "cart=abc%3Fkey%3Dsecret" }),
+    );
+
+    assert.equal(response.headers.get("location"), `${ORIGIN}/`);
+    assert.deepEqual(calls.at(-1)?.variables.discountCodes, [
+      "WELCOME",
+      "SAVE10",
+    ]);
+  });
+
+  it("leaves the cart alone when a discount link is only prefetched", async () => {
+    const calls = stubCart(null);
+
+    const response = await proxy(
+      request("/discount/SAVE10", { "sec-purpose": "prefetch" }),
+    );
+
+    assert.equal(response.status, 503);
+    assert.deepEqual(calls, []);
+  });
+
+  it("forwards only the app proxy prefixes the store turned on", async () => {
+    const seen: Request[] = [];
+    globalThis.fetch = async (input, init) => {
+      seen.push(new Request(input, init));
+      return new Response("<h1>Reviews</h1>", {
+        headers: {
+          "cache-control": "public, max-age=600",
+          "content-type": "text/html",
+        },
+      });
+    };
+
+    const off = await proxy(request("/apps/reviews"));
+    assert.ok(off.headers.get("x-middleware-rewrite"));
+
+    process.env.APP_PROXY_PREFIXES = "/apps, nonsense";
+    const other = await proxy(request("/tools/reviews"));
+    assert.ok(other.headers.get("x-middleware-rewrite"));
+    assert.equal(seen.length, 0);
+
+    const response = await proxy(
+      request(
+        "/de-de/apps/reviews?page=2",
+        {
+          cookie: "cart=secret; theme=dark; forward_customer_account=sealed",
+        },
+        { method: "POST", body: "rating=5" },
+      ),
+    );
+
+    assert.equal(await response.text(), "<h1>Reviews</h1>");
+    assert.match(
+      response.headers.get("cache-control") ?? "",
+      /private|no-store/,
+    );
+    const [upstream] = seen;
+    assert.ok(upstream);
+    assert.equal(
+      upstream.url,
+      "https://forward-test.myshopify.com/de/apps/reviews?page=2&_fd=0",
+    );
+    assert.equal(upstream.method, "POST");
+    assert.equal(await upstream.text(), "rating=5");
+    assert.equal(upstream.headers.get("cookie"), "theme=dark");
   });
 
   it("hands not-found the URL the shopper asked for", async () => {
