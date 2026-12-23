@@ -60,7 +60,7 @@ export function BrowseProvider({
   useEffect(() => {
     /* Rapid changes can show an earlier one on the way. Any other URL means
      * the shopper went somewhere else, and the requests are off. */
-    const shown = requested.current.indexOf(browseUrl(pathname, urlSearch));
+    const shown = requested.current.lastIndexOf(browseUrl(pathname, urlSearch));
     if (shown === -1 || shown === requested.current.length - 1) {
       requested.current = [];
     }

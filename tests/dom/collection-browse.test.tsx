@@ -254,6 +254,32 @@ describe("collection browse", () => {
     assert.deepEqual(currentRoute().replaced, []);
   });
 
+  it("adds a history entry after rapid changes that end where they began", () => {
+    const { container, rerender } = renderBrowse("");
+    function sortBy(value: string) {
+      const select = container.querySelector<HTMLSelectElement>(
+        "select[name='sort_by']",
+      );
+      assert.ok(select?.form);
+      fireEvent.change(select, { target: { value } });
+      fireEvent.submit(select.form);
+    }
+    const low = "price-ascending";
+    const high = "price-descending";
+    sortBy(low);
+    sortBy(high);
+    sortBy(low);
+    rerender(shell(browse(`sort_by=${low}`)));
+    sortBy(high);
+    rerender(shell(browse(`sort_by=${high}`)));
+    /* Back, then the same choice again. */
+    rerender(shell(browse(`sort_by=${low}`)));
+    currentRoute().pushed.length = 0;
+    sortBy(high);
+    assert.deepEqual(currentRoute().pushed, [`${PATH}?sort_by=${high}`]);
+    assert.deepEqual(currentRoute().replaced, []);
+  });
+
   it("clears facets on click and keeps the order", () => {
     const { container } = renderBrowse(
       "filter.v.availability=1&sort_by=price-ascending",
