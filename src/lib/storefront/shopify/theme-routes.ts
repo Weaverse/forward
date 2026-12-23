@@ -40,11 +40,14 @@ const THEME_ROUTES: readonly [RegExp, (match: RegExpMatchArray) => string][] = [
  */
 const MARKET_SUBFOLDER = /^\/[a-z]{2}(?:-[a-z]{2})?(?=\/|$)/;
 
-export function toThemePath(path: string): string | null {
-  return (
+export function toThemePath(href: string): string | null {
+  /* A link in merchant content can carry a query or a fragment. */
+  const suffix = /[?#].*$/s.exec(href)?.[0] ?? "";
+  const path = href.slice(0, href.length - suffix.length);
+  const route =
     matchThemeRoute(path) ??
-    matchThemeRoute(path.replace(MARKET_SUBFOLDER, "") || "/")
-  );
+    matchThemeRoute(path.replace(MARKET_SUBFOLDER, "") || "/");
+  return route === null ? null : `${route}${suffix}`;
 }
 
 function matchThemeRoute(path: string): string | null {
