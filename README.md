@@ -94,6 +94,10 @@ See [Studio integration](https://weaverse.io/docs/nextjs/studio) and [Markets an
 
 Forward sends a report-only Content Security Policy: browsers log violations and block nothing. Set `CSP_MODE=enforce` to block anything the policy does not allow, or `CSP_MODE=off` to send no policy. Before enforcing, add the origins of any third-party scripts, embeds or fonts your store loads to `THEME_DIRECTIVES` in `src/lib/security/content-security-policy.ts`, and check the browser console for violations. Weaverse Studio's sources are added automatically while it edits the page. If your store has its own domain, set `PUBLIC_CHECKOUT_DOMAIN` to it: Shopify serves uploaded videos from that domain.
 
+### Discount links
+
+Shopify discount links work on your storefront: `https://your-store.com/discount/SAVE10` applies the code to the shopper's cart, or to a new one. Add `?redirect=/shop` to choose the page they land on. The cart page lists the codes that apply.
+
 ### Shopify app pages
 
 Some apps (reviews, wishlists, loyalty, digital downloads) serve pages from app proxy URLs: `/apps/*`, `/a/*`, `/community/*` or `/tools/*`. To forward them to your store, list the prefixes your apps use, such as `APP_PROXY_PREFIXES=apps,a`. Forwarded pages run on your storefront's own domain, so list only prefixes of apps you trust. The cart and customer session cookies are never forwarded.
