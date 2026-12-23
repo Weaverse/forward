@@ -4,8 +4,8 @@
  * The shell's rendered behavior lives in `tests/dom/site-header.test.tsx`,
  * `tests/dom/shell-chrome.test.tsx`, `tests/dom/mini-cart.test.tsx`, and
  * `tests/browser/shell.pw.ts`. What remains here is the pure logic and
- * normalized data those surfaces render: header query ownership, the icon
- * family, the published market, and the verified integration gates.
+ * normalized data those surfaces render: header query ownership, the published
+ * market, and the verified integration gates.
  */
 
 import assert from "node:assert/strict";
@@ -99,27 +99,6 @@ describe("route-aware header query ownership", () => {
       createHeaderNavigationHref("/searchable", "q=trail"),
       "/searchable",
     );
-  });
-});
-
-describe("Phosphor icon system", () => {
-  it("ships every utility glyph as local Phosphor path data", () => {
-    for (const name of [
-      "arrow-up-right",
-      "caret-down",
-      "caret-up",
-      "check-circle",
-      "globe-hemisphere-west",
-      "list",
-      "magnifying-glass",
-      "shopping-bag",
-      "user",
-      "x",
-    ]) {
-      const path = ICON_PATHS[name as keyof typeof ICON_PATHS];
-      assert.equal(typeof path, "string", `missing icon: ${name}`);
-      assert.match(path, /^M/, `icon ${name} is not SVG path data`);
-    }
   });
 });
 

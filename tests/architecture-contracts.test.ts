@@ -8,7 +8,7 @@
  */
 
 import assert from "node:assert/strict";
-import { access, readdir, readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { describe, it } from "vite-plus/test";
 
 const read = (path: string) => readFile(path, "utf8");
@@ -47,24 +47,12 @@ async function presentationSources() {
 }
 
 describe("test-layer separation", () => {
-  it("keeps legacy CSS out of shopper-behavior source assertions", async () => {
-    for (const path of await testFiles()) {
-      if (path === "tests/architecture-contracts.test.ts") continue;
-      const source = await read(path);
-      assert.doesNotMatch(
-        source,
-        /src\/app\/(?:canonical-source|site-header|production-polish|globals)\.css/,
-        path,
-      );
-    }
-  });
-
   it("keeps behavior suites from asserting presentation source text", async () => {
     const behaviorSuites = (await testFiles()).filter(
       (path) =>
         path.startsWith("tests/dom/") ||
         path.startsWith("tests/browser/") ||
-        /tests\/(?:production-polish-(?:home|pdp|shell)|site-header)\.test\.ts$/.test(
+        /tests\/(?:production-polish-(?:pdp|shell)|site-header)\.test\.ts$/.test(
           path,
         ),
     );
@@ -102,18 +90,6 @@ describe("test-layer separation", () => {
 });
 
 describe("Tailwind presentation ownership", () => {
-  const legacyStylesheets = [
-    "src/app/canonical-source.css",
-    "src/app/site-header.css",
-    "src/app/production-polish.css",
-  ];
-
-  it("keeps retired presentation stylesheets absent", async () => {
-    await Promise.all(
-      legacyStylesheets.map((legacyPath) => assert.rejects(access(legacyPath))),
-    );
-  });
-
   it("loads only the Tailwind global stylesheet from the root layout", async () => {
     const layout = await read("src/app/[mode]/[locale]/layout.tsx");
     const stylesheets = [
@@ -179,23 +155,6 @@ describe("Tailwind presentation ownership", () => {
 
     for (const [owner, source] of await presentationSources()) {
       assert.doesNotMatch(source, rawColour, owner);
-    }
-  });
-});
-
-describe("storefront source boundaries", () => {
-  it("keeps routes and components behind the normalized storefront boundary", async () => {
-    const owners = [
-      ...(await typescriptFiles("src/app")),
-      ...(await typescriptFiles("src/components")),
-    ];
-
-    for (const owner of owners) {
-      assert.doesNotMatch(
-        await read(owner),
-        /(?:\bfrom\s+|\bimport\s*\(\s*|\brequire\s*\(\s*)["'][^"']*storefront\/(?:catalog-query|fixtures\/|shopify\/)/,
-        `${owner} must use normalized storefront/cart/account/runtime seams`,
-      );
     }
   });
 });

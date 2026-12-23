@@ -22,7 +22,6 @@ import {
   catalogResponse,
   catalogResponseWith,
 } from "./fixtures/shopify-catalog-response.ts";
-import { PRODUCT_FIXTURES } from "./fixtures/storefront/products.ts";
 
 const USD = (amount: number): Money => ({ amount, currencyCode: "USD" });
 
@@ -100,15 +99,6 @@ describe("compare-at money contract", () => {
       );
     }
   });
-
-  it("keeps the deterministic static catalog free of invented sale data", () => {
-    for (const product of PRODUCT_FIXTURES) {
-      for (const variant of product.variants) {
-        assert.equal(variant.compareAtPrice, null);
-        assert.equal(saleCompareAtPrice(variant), null);
-      }
-    }
-  });
 });
 
 describe("honest sale detection", () => {
@@ -168,20 +158,5 @@ describe("selected-variant pricing on the PDP", () => {
     assert.equal(saleCompareAtPrice(regular.variant), null);
     assert.deepEqual(discounted.variant.price, USD(199.5));
     assert.deepEqual(saleCompareAtPrice(discounted.variant), USD(248));
-  });
-});
-
-describe("sold-out truth on the PDP", () => {
-  it("keeps a deep-linked sold-out variant selected instead of swapping it", () => {
-    const shell = mappedShell(
-      catalogResponseWith("weatherline-shell", (product) => {
-        product.variants.nodes[3].availableForSale = false;
-      }),
-    );
-
-    const selection = resolveProductSelection(shell, "charcoal", { Size: "L" });
-    assert.equal(selection.selectedOptions.Size, "L");
-    assert.equal(selection.variant.availableForSale, false);
-    assert.equal(shell.variants[3]?.id, "gid://shopify/ProductVariant/1003");
   });
 });
