@@ -6,9 +6,6 @@ import type { Page } from "@playwright/test";
 
 import { expect, gotoReady, test } from "./fixtures";
 
-/* Shopify's analytics beacons can be cut short by the next navigation. */
-test.use({ expectedProblem: /requestfailed: .*ERR_ABORTED/ });
-
 interface Sent {
   name: string;
   detail: unknown;

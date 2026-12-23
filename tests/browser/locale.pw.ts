@@ -92,9 +92,8 @@ test.describe("unknown locale prefix", () => {
      * status is 200 and the page carries `noindex`. */
     const response = await page.goto("/xx-yy/shop");
     expect(response?.status()).toBe(200);
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-      "content",
-      "noindex",
-    );
+    await expect(
+      page.locator('head meta[name="robots"][content="noindex"]'),
+    ).toBeAttached();
   });
 });
