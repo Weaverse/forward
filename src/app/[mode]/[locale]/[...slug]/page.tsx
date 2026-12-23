@@ -69,6 +69,10 @@ export async function generateMetadata(
     type: "CUSTOM",
   });
 
+  /* The not-found page is `noindex`; without a page the SDK would add its
+   * default `index, follow` beside it. */
+  if (page === null) return {};
+
   const seo = getWeaverseNextSeoMetadata(page);
   /* The market alternates stay; a canonical URL the merchant set in Studio
    * replaces the self-canonical. */
