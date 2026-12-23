@@ -5,7 +5,6 @@ import { describe, it } from "vite-plus/test";
 
 import {
   buildSdkEnv,
-  isWeaverseEnabled,
   readWeaverseConfig,
   SDK_ENV_KEYS,
   SUPPRESSED_ENV_KEYS,
@@ -103,7 +102,6 @@ describe("buildSdkEnv", () => {
 describe("readWeaverseConfig", () => {
   it("disables composition when the project id is absent", () => {
     assert.equal(readWeaverseConfig({}), null);
-    assert.equal(isWeaverseEnabled({}), false);
   });
 
   it("treats a blank or whitespace project id as absent", () => {
@@ -124,10 +122,6 @@ describe("readWeaverseConfig", () => {
     });
 
     assert.equal(config?.projectId, "project-123");
-    assert.equal(
-      isWeaverseEnabled({ WEAVERSE_PROJECT_ID: "project-123" }),
-      true,
-    );
   });
 
   it("omits the host when it is unset so the SDK applies its own default", () => {

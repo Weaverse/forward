@@ -11,10 +11,7 @@ import {
   ROUTE_CONTRACT,
   SMOKE_FIXTURES,
 } from "../src/lib/routes/route-contract.ts";
-import {
-  formatRouteSegment,
-  safeDecodeRouteSegment,
-} from "../src/lib/routes/segments.ts";
+import { safeDecodeRouteSegment } from "../src/lib/routes/segments.ts";
 import { JOURNAL_FIXTURES } from "./fixtures/storefront/journal.ts";
 
 describe("normalizeAppRoutePattern", () => {
@@ -210,18 +207,13 @@ describe("route contract shape", () => {
   });
 });
 
-describe("route-segment display helpers", () => {
+describe("safeDecodeRouteSegment", () => {
   it("decodes valid URL segments once", () => {
     assert.equal(safeDecodeRouteSegment("ridge%2030"), "ridge 30");
-    assert.equal(
-      formatRouteSegment("ridge-30-field-pack"),
-      "Ridge 30 Field Pack",
-    );
   });
 
   it("does not throw for malformed raw percent sequences", () => {
     assert.equal(safeDecodeRouteSegment("100%"), "100%");
-    assert.equal(formatRouteSegment("100%"), "100%");
   });
 });
 

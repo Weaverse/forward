@@ -10,11 +10,6 @@ import { ShopifyCatalogError } from "./errors";
 import { FOOTER_MENU_HANDLE } from "./navigation-query";
 import { toThemePath } from "./theme-routes";
 
-export interface NavigationSnapshot {
-  primary: readonly NavItem[];
-  collections: readonly Collection[];
-}
-
 function fail(message: string): never {
   throw new ShopifyCatalogError(message);
 }
@@ -325,15 +320,4 @@ export function mapCollectionsResult(
   result: NavigationQueryResult,
 ): readonly Collection[] {
   return mapCollections(readRoot(result, "collections").collections);
-}
-
-export function mapNavigationResult(
-  result: NavigationQueryResult,
-  storeDomain: string,
-  menuHandle: string,
-): NavigationSnapshot {
-  return {
-    primary: mapMainMenuResult(result, storeDomain, menuHandle),
-    collections: mapCollectionsResult(result),
-  };
 }

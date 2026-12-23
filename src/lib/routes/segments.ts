@@ -11,12 +11,3 @@ export function safeDecodeRouteSegment(segment: string): string {
     return segment;
   }
 }
-
-/** Turns a URL segment into readable display text for shell pages. */
-export function formatRouteSegment(segment: string): string {
-  const words = safeDecodeRouteSegment(segment)
-    .split("-")
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1));
-  return words.length > 0 ? words.join(" ") : segment;
-}

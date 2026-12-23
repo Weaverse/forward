@@ -8,8 +8,9 @@ import { ShopifyCatalogDataSource } from "../src/lib/storefront/shopify/data-sou
 import { DEFAULT_MAIN_MENU_HANDLE } from "../src/lib/storefront/shopify/env.ts";
 import { ShopifyCatalogError } from "../src/lib/storefront/shopify/errors.ts";
 import {
+  mapCollectionsResult,
   mapFooterMenuResult,
-  mapNavigationResult,
+  mapMainMenuResult,
 } from "../src/lib/storefront/shopify/navigation-mapper.ts";
 import { FOOTER_MENU_HANDLE } from "../src/lib/storefront/shopify/navigation-query.ts";
 import {
@@ -81,11 +82,14 @@ const expectedFooterColumns = [
 ] as const;
 
 function mapped(response = navigationResponse()) {
-  return mapNavigationResult(
-    response,
-    SYNTHETIC_STORE_DOMAIN,
-    DEFAULT_MAIN_MENU_HANDLE,
-  );
+  return {
+    primary: mapMainMenuResult(
+      response,
+      SYNTHETIC_STORE_DOMAIN,
+      DEFAULT_MAIN_MENU_HANDLE,
+    ),
+    collections: mapCollectionsResult(response),
+  };
 }
 
 function mappedFooter(response = navigationResponse()) {
@@ -142,11 +146,11 @@ describe("Hydrogen navigation client seam", () => {
         { useNextCache: false },
       );
       assert.equal(
-        mapNavigationResult(
+        mapMainMenuResult(
           await execute(),
           SYNTHETIC_STORE_DOMAIN,
           DEFAULT_MAIN_MENU_HANDLE,
-        ).primary.length,
+        ).length,
         3,
       );
       assert.equal(new URL(requestUrl).pathname, "/api/2026-10/graphql.json");

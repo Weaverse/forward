@@ -126,8 +126,3 @@ export function readWeaverseConfig(source: EnvSource): WeaverseConfig | null {
     sdkEnv: buildSdkEnv(source),
   };
 }
-
-/** `true` when the deployment has Weaverse composition configured. */
-export function isWeaverseEnabled(source: EnvSource): boolean {
-  return readWeaverseConfig(source) !== null;
-}
