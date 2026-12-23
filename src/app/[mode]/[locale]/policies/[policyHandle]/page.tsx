@@ -4,6 +4,7 @@ import { getCustomerAccountRuntime } from "@/lib/account/customer-account";
 import { marketAlternates } from "@/lib/i18n/alternates";
 import { DEFAULT_LOCALE, parseLocale } from "@/lib/i18n/locales";
 import { getTranslator } from "@/lib/i18n/translator";
+import { policyPath } from "@/lib/routes/route-templates";
 import { getStorefront } from "@/lib/storefront/data-source";
 import { IndexHeader } from "@/sections/index-header";
 import { PolicyDocument } from "@/sections/policy-document";
@@ -34,7 +35,7 @@ export async function generateMetadata({
   return {
     title: policy.title,
     ...(policy.summary === "" ? {} : { description: policy.summary }),
-    alternates: marketAlternates(`/policies/${policyHandle}`, locale),
+    alternates: marketAlternates(policyPath(policy.handle), locale),
   };
 }
 

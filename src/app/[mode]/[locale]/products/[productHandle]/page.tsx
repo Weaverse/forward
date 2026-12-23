@@ -58,7 +58,7 @@ export async function generateMetadata({
   return {
     title: product.title,
     description,
-    alternates: marketAlternates(`/products/${productHandle}`, locale),
+    alternates: marketAlternates(productPath(product.handle), locale),
     openGraph: {
       /* Next's OpenGraph types have no `product`; `website` is the ogp.me
        * type Next can render for it. */

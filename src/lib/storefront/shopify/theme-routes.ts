@@ -1,3 +1,10 @@
+import {
+  articlePath,
+  blogPath,
+  collectionPath,
+} from "@/lib/routes/route-templates";
+import { safeDecodeRouteSegment } from "@/lib/routes/segments";
+
 /**
  * Shopify storefront paths and the theme routes that serve them.
  *
@@ -7,13 +14,18 @@
  * here maps to `null`; the caller decides whether that is a dropped menu link
  * or a rejected content link.
  */
+/** The handle a path names, decoded: the path helpers encode it again. */
+function handleIn(match: RegExpMatchArray): string {
+  return safeDecodeRouteSegment(match[1] ?? "");
+}
+
 const THEME_ROUTES: readonly [RegExp, (match: RegExpMatchArray) => string][] = [
   [/^\/$/, () => "/"],
   [/^\/collections$/, () => "/categories"],
   [/^\/collections\/all$/, () => "/shop"],
-  [/^\/collections\/([^/]+)$/, (match) => `/shop/${match[1]}`],
-  [/^\/blogs\/([^/]+)$/, (match) => `/archive/${match[1]}`],
-  [/^\/blogs\/[^/]+\/([^/]+)$/, (match) => `/journal/${match[1]}`],
+  [/^\/collections\/([^/]+)$/, (match) => collectionPath(handleIn(match))],
+  [/^\/blogs\/([^/]+)$/, (match) => blogPath(handleIn(match))],
+  [/^\/blogs\/[^/]+\/([^/]+)$/, (match) => articlePath(handleIn(match))],
   [
     /^\/(shop|categories|journal|archive|products|pages|policies)(\/[^/]+)?$/,
     (match) => match[0],

@@ -4,6 +4,7 @@ import { DEFAULT_LOCALE, parseLocale } from "@/lib/i18n/locales";
 import { routeLocale, routeRenderMode } from "@/lib/i18n/route-locale";
 import { getTranslator } from "@/lib/i18n/translator";
 import { shopifyRedirectOrNotFound } from "@/lib/routes/not-found";
+import { blogPath } from "@/lib/routes/route-templates";
 import { getStorefront } from "@/lib/storefront/data-source";
 import { WeaversePage } from "@/lib/weaverse/page";
 import {
@@ -40,7 +41,7 @@ export async function generateMetadata({
   }
   return {
     title: t("meta.blogTitle", { title: blog.title }),
-    alternates: marketAlternates(`/archive/${blogHandle}`, locale),
+    alternates: marketAlternates(blogPath(blog.handle), locale),
   };
 }
 

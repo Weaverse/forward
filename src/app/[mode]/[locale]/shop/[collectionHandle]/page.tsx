@@ -6,6 +6,7 @@ import { DEFAULT_LOCALE, parseLocale } from "@/lib/i18n/locales";
 import { routeLocale, routeRenderMode } from "@/lib/i18n/route-locale";
 import { getTranslator } from "@/lib/i18n/translator";
 import { shopifyRedirectOrNotFound } from "@/lib/routes/not-found";
+import { collectionPath } from "@/lib/routes/route-templates";
 import { breadcrumbJsonLd } from "@/lib/seo/structured-data";
 import { BrowseProvider } from "@/lib/storefront/browse-react";
 import { getStorefront } from "@/lib/storefront/data-source";
@@ -52,7 +53,7 @@ export async function generateMetadata({
   return {
     title: t("meta.collectionTitle", { title: collection.title }),
     description: collection.description,
-    alternates: marketAlternates(`/shop/${collectionHandle}`, locale),
+    alternates: marketAlternates(collectionPath(collection.handle), locale),
     openGraph: {
       title: collection.title,
       description: collection.description,
