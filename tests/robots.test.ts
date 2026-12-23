@@ -29,11 +29,11 @@ describe("robots.txt", () => {
       "/cart.js",
       "/checkout",
       "/api/2026-10/graphql.json",
-      "/shop/outerwear?sort=price-asc",
-      "/de-de/shop?sort=newest",
+      "/shop/outerwear?sort_by=price-ascending",
+      "/de-de/shop?sort_by=created-descending",
       "/shop/outerwear?filter.p.m.a=1&filter.p.m.b=2",
-      "/shop/outerwear?filter.p.m.a=1&price-min=10",
-      "/shop?price-min=10&price-max=50",
+      "/shop/outerwear?filter.p.m.a=1&filter.v.price.gte=10",
+      "/shop/outerwear?filter.v.price.gte=10&filter.v.price.lte=50",
     ]) {
       assert.ok(disallowed("*", url), url);
     }
@@ -55,7 +55,9 @@ describe("robots.txt", () => {
   });
 
   it("lets AdsBot reach sorted and filtered landing pages", () => {
-    assert.ok(!disallowed("adsbot-google", "/shop/outerwear?sort=price-asc"));
+    assert.ok(
+      !disallowed("adsbot-google", "/shop/outerwear?sort_by=price-ascending"),
+    );
     assert.ok(disallowed("adsbot-google", "/de-de/cart"));
   });
 });

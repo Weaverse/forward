@@ -12,6 +12,9 @@ export const ALL_PRODUCTS_CACHE_KEY = "forward-shopify-all-products-v2";
 /** Per-collection page reads; the key also carries the request variables. */
 export const COLLECTION_CACHE_KEY = "forward-shopify-collection-v2";
 
+/** Product search reads; the key also carries the term and cursor. */
+export const SEARCH_CACHE_KEY = "forward-shopify-search-v1";
+
 /** By-handle product reads; the key also carries the handle. */
 export const PRODUCT_CACHE_KEY = "forward-shopify-product-v2";
 

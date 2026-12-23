@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { Link } from "@/components/link";
 import { useT } from "@/lib/i18n/t";
+import { productPath } from "@/lib/routes/route-templates";
 import type { Product, StorefrontImage } from "@/lib/storefront/types";
 import { weaverseImageOrPlaceholder } from "@/lib/weaverse/image";
 import { parseRows } from "../parse";
@@ -65,7 +66,7 @@ function HomeHero({
         {featuredProduct !== undefined ? (
           <Link
             className="absolute right-4.5 bottom-4.5 grid w-[min(330px,calc(100%-36px))] gap-2 bg-signal p-5 text-ink"
-            href={`/products/${featuredProduct.handle}`}
+            href={productPath(featuredProduct.handle)}
           >
             <span className="font-field-meta text-micro uppercase">
               {t("sections.featuredSystem")}

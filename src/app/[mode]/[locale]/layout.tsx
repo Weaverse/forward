@@ -20,7 +20,7 @@ import {
   localizePath,
   parseLocale,
 } from "@/lib/i18n/locales";
-import { ROUTE_TEMPLATES } from "@/lib/routes/shopify-routes";
+import { ROUTE_TEMPLATES } from "@/lib/routes/route-templates";
 import { siteBaseUrl } from "@/lib/routes/site";
 import { ShopifyScripts } from "@/lib/shopify-scripts";
 import { getStorefront } from "@/lib/storefront/data-source";

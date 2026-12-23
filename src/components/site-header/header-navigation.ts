@@ -1,5 +1,6 @@
 import { splitLocale } from "@/lib/i18n/locales";
 import type { ThemeTranslate, TranslationKey } from "@/lib/i18n/static-content";
+import { collectionPath } from "@/lib/routes/route-templates";
 import type {
   Collection,
   NavItem,
@@ -45,7 +46,7 @@ const DESTINATION_OWNED_PARAMS: readonly {
   { prefix: "/search", params: ["q"] },
   /* Order carries across collections; facets do not — each collection offers
    * its own, so a facet value from one names nothing in the next. */
-  { prefix: "/shop", params: ["sort"] },
+  { prefix: "/shop", params: ["sort_by"] },
 ];
 
 function ownedParams(path: string): readonly string[] {
@@ -161,7 +162,7 @@ export function fieldIndexCollections(
   }
   return children.map((item, index) => {
     const collection = collections.find(
-      (entry) => item.href === `/shop/${entry.handle}`,
+      (entry) => item.href === collectionPath(entry.handle),
     );
     return {
       id: item.href,

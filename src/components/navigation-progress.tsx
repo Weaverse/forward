@@ -43,6 +43,11 @@ export function startNavigationProgress(href: string) {
   setNavigating(true);
 }
 
+/** Called when a started navigation is taken back before it lands. */
+export function stopNavigationProgress() {
+  setNavigating(false);
+}
+
 /* A navigation that never lands (an error page, an aborted request) must not
  * leave the bar running. */
 const SAFETY_STOP_MS = 10_000;

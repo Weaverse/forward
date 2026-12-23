@@ -2,14 +2,11 @@
 
 import { useSearchParams } from "next/navigation";
 import { type CatalogColumns, CatalogGrid } from "@/components/catalog-grid";
-import { Link } from "@/components/link";
+import { ClearFiltersLink } from "@/components/clear-filters-link";
 import { usePathname } from "@/lib/i18n/locale-context";
 import { useT } from "@/lib/i18n/t";
 import { cta, emptyState, eyebrow } from "@/lib/presentation/variants";
-import {
-  clearFiltersHref,
-  hasAppliedFilters,
-} from "@/lib/storefront/filter-params";
+import { hasAppliedFilters } from "@/lib/storefront/filter-params";
 import { useStorefrontContext } from "@/lib/weaverse/data-context";
 import type { WeaverseElementProps } from "../../weaverse-element";
 
@@ -45,9 +42,11 @@ function CollectionProductGrid({
             {/* Clearing drops the facet params only, so a campaign tag or the
                 Studio design-mode query on the URL survives the reset. */}
             {hasAppliedFilters(params) ? (
-              <Link className={cta()} href={clearFiltersHref(pathname, params)}>
-                {t("catalog.clearFilters")}
-              </Link>
+              <ClearFiltersLink
+                className={cta()}
+                pathname={pathname}
+                params={params}
+              />
             ) : null}
           </div>
         </div>

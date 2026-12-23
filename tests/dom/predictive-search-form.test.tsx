@@ -9,7 +9,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, it, vi } from "vite-plus/test";
 
 import { PredictiveSearchForm } from "@/components/predictive-search-form";
+import { BrowseProvider } from "@/lib/storefront/browse-react";
 import { shell } from "./harness";
+import { currentRoute, setRoute } from "./preload";
 
 const UNAVAILABLE = "Suggestions are unavailable. Press Enter to search.";
 
@@ -47,11 +49,21 @@ async function waitForRequest() {
   await waitFor(() => assert.ok(pending.length > 0));
 }
 
-function setup() {
+function setup({ holdSubmit = true } = {}) {
   const submits: string[] = [];
-  render(shell(<PredictiveSearchForm defaultQuery="" />));
+  setRoute("/search");
+  render(
+    shell(
+      <BrowseProvider data={{ totalCount: undefined, dataSearch: "" }}>
+        <PredictiveSearchForm defaultQuery="" />
+      </BrowseProvider>,
+    ),
+  );
   const input = screen.getByRole("combobox");
   input.closest("form")?.addEventListener("submit", (event) => {
+    if (!holdSubmit) {
+      return;
+    }
     event.preventDefault();
     submits.push(
       String(new FormData(event.target as HTMLFormElement).get("q")),
@@ -97,6 +109,21 @@ describe("predictive search form", () => {
         ?.textContent,
       "shel jacket",
     );
+  });
+
+  it("opens a submitted term and a picked suggestion in the app router", async () => {
+    const { input, user } = setup({ holdSubmit: false });
+    await user.type(input, "shel");
+    await waitForRequest();
+    respond(Response.json(suggestions("shel")));
+    await screen.findByRole("option", { name: "shel jacket" });
+    await user.keyboard("{Enter}");
+    await user.type(input, " ");
+    await user.keyboard("{ArrowDown}{Enter}");
+    assert.deepEqual(currentRoute().pushed, [
+      "/search?q=shel",
+      "/search?q=shel+jacket",
+    ]);
   });
 
   it("leaves arrow keys and Enter to the IME while it composes", async () => {

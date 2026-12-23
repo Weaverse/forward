@@ -13,6 +13,10 @@ import {
   usePredictiveSearch,
   usePredictiveSearchActions,
 } from "@/lib/predictive-search-react";
+import {
+  useSearchForm,
+  useSearchLinkClick,
+} from "@/lib/storefront/browse-react";
 import { formatMoney } from "@/lib/storefront/format";
 import {
   PREDICTIVE_SEARCH_PATH,
@@ -62,6 +66,8 @@ function SearchCombobox({ defaultQuery }: PredictiveSearchFormProps) {
   const locale = useLocale();
   const { search } = usePredictiveSearchActions();
   const { status, result } = usePredictiveSearch();
+  const { formProps } = useSearchForm();
+  const searchLinkClick = useSearchLinkClick();
   const [value, setValue] = useState(defaultQuery);
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState({ key: "", index: -1 });
@@ -145,7 +151,13 @@ function SearchCombobox({ defaultQuery }: PredictiveSearchFormProps) {
         /* Results change on every keystroke; prefetching each would cost a
          * request per result. */
         prefetch={false}
-        onClick={() => setOpen(false)}
+        onClick={(event) => {
+          setOpen(false);
+          /* A search of its own: Shopify counts it like a submitted one. */
+          if (option.kind === "query") {
+            searchLinkClick(localizePath(option.href, locale))(event);
+          }
+        }}
         onMouseMove={() => setActive(optionIndex)}
       >
         {option.kind === "product" ||
@@ -176,6 +188,7 @@ function SearchCombobox({ defaultQuery }: PredictiveSearchFormProps) {
 
   return (
     <form
+      {...formProps({ beforeSubmit: () => setOpen(false) })}
       role="search"
       className="relative mt-17.5 mb-15 grid grid-cols-1 border-ink border-b-3 sm:grid-cols-lead-trailing"
       method="get"

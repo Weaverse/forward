@@ -27,9 +27,9 @@ describe("canonical header presentation", () => {
     assert.equal(
       createHeaderNavigationHref(
         "/shop/outerwear",
-        "q=trail&sort=price-desc&filter.v.availability=1",
+        "q=trail&sort_by=price-desc&filter.v.availability=1",
       ),
-      "/shop/outerwear?sort=price-desc",
+      "/shop/outerwear?sort_by=price-desc",
     );
     assert.equal(
       createHeaderNavigationHref(

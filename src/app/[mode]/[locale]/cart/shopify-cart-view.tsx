@@ -2,8 +2,10 @@
 
 import Image from "next/image";
 import { Link } from "@/components/link";
+import { productPath } from "@/lib/routes/route-templates";
 
 import {
+  cartErrorMessages,
   cartLineOptions,
   formatShopifyMoney as money,
   type ShopifyCartLineData,
@@ -45,7 +47,7 @@ function ShopifyCartLine({
   const { formProps, register } = useShopifyCartForm();
   const title = line.merchandise?.product.title ?? t("cart.fallbackTitle");
   const handle = line.merchandise?.product.handle;
-  const href = handle === undefined ? "/shop" : `/products/${handle}`;
+  const href = handle === undefined ? "/shop" : productPath(handle);
   const details = cartLineOptions(line.merchandise?.selectedOptions);
   /* Shopify falls back to the product image, so none at all means an
    * image-less product: show the placeholder. */
@@ -128,15 +130,10 @@ export function ShopifyCartView() {
   const errors = useShopifyCart((state) => state.errors);
   const pendingLines = useShopifyCart((state) => state.pending.lines);
   const lines = cart.lines.nodes;
-  const errorMessages = [
-    ...errors.cart.userErrors.map(({ message }) => message),
-    ...errors.cart.warnings.map(({ message }) => message),
-    ...errors.network.map(({ message }) => message),
-    ...Array.from(errors.lines.values()).flatMap((group) => [
-      ...group.userErrors.map(({ message }) => message),
-      ...group.warnings.map(({ message }) => message),
-    ]),
-  ];
+  const discountCodes = (cart.discountCodes ?? [])
+    .filter(({ applicable }) => applicable)
+    .map(({ code }) => code);
+  const errorMessages = cartErrorMessages(errors, lines.length === 0);
 
   return (
     <div className="mx-auto w-full max-w-page px-page-gutter pt-26.25 pb-section-block-bottom">
@@ -173,6 +170,14 @@ export function ShopifyCartView() {
               <span>{t("cart.subtotal")}</span>
               <strong>{money(cart.cost.subtotalAmount, locale)}</strong>
             </div>
+            {discountCodes.length === 0 ? null : (
+              <div className={CART_SUMMARY_ROW}>
+                <span>{t("cart.discount")}</span>
+                <strong className="wrap-anywhere">
+                  {discountCodes.join(", ")}
+                </strong>
+              </div>
+            )}
             <div className={CART_SUMMARY_ROW}>
               <span>{t("cart.delivery")}</span>
               <span>{t("cart.deliveryNote")}</span>

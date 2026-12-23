@@ -256,6 +256,14 @@ export interface CollectionProductsQuery {
   pageBy?: number;
 }
 
+/** One page of product search results. */
+export interface ProductSearchPage {
+  products: readonly Product[];
+  /** Every match in the store, not only this page. */
+  totalCount: number;
+  pageInfo: CollectionProductsPage["pageInfo"];
+}
+
 /**
  * Sort options, each one a Shopify sort key rather than a theme invention.
  * `featured` is the merchant's own collection order.
@@ -265,5 +273,7 @@ export type ProductSort =
   | "price-asc"
   | "price-desc"
   | "name"
+  | "name-desc"
   | "best-selling"
-  | "newest";
+  | "newest"
+  | "oldest";

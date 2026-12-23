@@ -1,15 +1,12 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Link } from "@/components/link";
+import { ClearFiltersLink } from "@/components/clear-filters-link";
 import { SortForm } from "@/components/sort-form";
 import { cn } from "@/lib/cn";
 import { usePathname } from "@/lib/i18n/locale-context";
 import { useT } from "@/lib/i18n/t";
-import {
-  clearFiltersHref,
-  hasAppliedFilters,
-} from "@/lib/storefront/filter-params";
+import { hasAppliedFilters } from "@/lib/storefront/filter-params";
 import type { ProductSort } from "@/lib/storefront/types";
 import {
   elementAttributes,
@@ -70,12 +67,11 @@ export function CatalogToolbar({
           </span>
         )}
         {clearable && hasAppliedFilters(params) ? (
-          <Link
+          <ClearFiltersLink
             className="font-body text-micro font-medium tracking-label text-text-muted uppercase underline underline-offset-4 hover:text-ink"
-            href={clearFiltersHref(pathname, params)}
-          >
-            {t("catalog.clearFilters")}
-          </Link>
+            pathname={pathname}
+            params={params}
+          />
         ) : null}
       </div>
       {showSort === false ? null : (

@@ -10,7 +10,6 @@ import {
   createPredictiveSearchServerHandlers,
   createShopifyRequestContext,
   createShopifyRouteHandler,
-  defineShopifyRouteTemplates,
   createStorefrontClient,
   handleShopifyRedirects,
 } from "@shopify/hydrogen";
@@ -20,6 +19,7 @@ import { runtimeEnvironment } from "@/lib/cart/shopify-cart";
 import { readTrustedBuyerIp } from "@/lib/cart/shopify-cart-server";
 import type { LocaleI18n } from "@/lib/i18n/locales";
 import { SHOPIFY_I18N } from "@/lib/i18n/shopify-i18n";
+import { ROUTE_TEMPLATES } from "@/lib/routes/route-templates";
 import {
   PREDICTIVE_SEARCH_PATH,
   PREDICTIVE_SEARCH_SETTINGS,
@@ -35,19 +35,6 @@ import {
   searchInMarket,
   supportsPredictiveSearch,
 } from "@/lib/storefront/shopify/predictive-search-market";
-
-/**
- * Forward's paths for Shopify's standard routes, wherever they differ from
- * Shopify's own. Products, pages, policies, search and cart keep Shopify's
- * paths. An article lives at `/journal/:articleHandle`, which a template
- * cannot express (it must name the blog), so `/blogs/:blog/:article` keeps
- * its `next.config.ts` redirect.
- */
-export const ROUTE_TEMPLATES = defineShopifyRouteTemplates({
-  collection: "/shop/:collectionHandle",
-  collectionList: "/categories",
-  blog: "/archive/:blogHandle",
-});
 
 const HYDROGEN_PREDICTIVE_SEARCH = createPredictiveSearchServerHandlers({
   path: PREDICTIVE_SEARCH_PATH,

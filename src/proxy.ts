@@ -4,8 +4,9 @@
  *
  * `handleShopifyRoutes` answers the routes Hydrogen owns (`/.well-known/ucp`,
  * `/checkout`, `/cart.js`, the Storefront API proxy under `/api`, `?variant=`
- * product links…) before Next routes anything, and passes every other request
- * through. Route handlers under `/api` and files are never localized.
+ * product links, `/discount/<code>`, app proxy paths…) before Next routes
+ * anything, and passes every other request through. Route handlers under
+ * `/api` and files are never localized.
  *
  * Next runs `proxy.ts` before App Router routing. Every rendered route lives in
  * `app/[mode]/[locale]/`, and the default locale never appears in a URL:
@@ -39,6 +40,10 @@ import {
   POST_LOGOUT_REDIRECT_URI,
 } from "@/lib/account/customer-account";
 import { createCustomerAccountSessionManager } from "@/lib/account/session-manager";
+import {
+  discountLinkResponse,
+  isDiscountLinkPath,
+} from "@/lib/cart/discount-link";
 import { CART_LOCALE_HEADER, CART_PATH } from "@/lib/cart/shopify-cart";
 import { type LocaleRoute, resolveLocaleRoute } from "@/lib/i18n/locale-route";
 import {
@@ -52,12 +57,18 @@ import {
 } from "@/lib/i18n/locales";
 import { SHOPIFY_I18N } from "@/lib/i18n/shopify-i18n";
 import {
+  appProxyHandlers,
+  isAppProxyPath,
+  withoutPrivateHeaders,
+} from "@/lib/routes/app-proxy";
+import { ROUTE_TEMPLATES } from "@/lib/routes/route-templates";
+import {
   createShopifyRouteContext,
   PREDICTIVE_SEARCH_HANDLERS,
-  ROUTE_TEMPLATES,
   STOREFRONT_URL_HEADER,
 } from "@/lib/routes/shopify-routes";
 import { applyContentSecurityPolicy } from "@/lib/security/content-security-policy";
+import { legacyBrowseRedirect } from "@/lib/storefront/filter-params";
 import { renderModeFor, splitRenderMode } from "@/lib/weaverse/render-mode";
 
 const CUSTOMER_ACCOUNT_PROTOCOL_METHODS = new Map<string, string>([
@@ -345,13 +356,16 @@ function isPagePath(pathname: string): boolean {
  * proxy already rewrote has been through here once, and the account paths
  * belong to the account boundary below.
  */
-function shopifyRoute(request: NextRequest): Promise<Response> | null {
-  if (
-    request.headers.has(LOCALE_REWRITE_HEADER) ||
-    isAccountPath(splitLocale(request.nextUrl.pathname).path)
-  ) {
+function shopifyRoute(incoming: NextRequest): Promise<Response | null> | null {
+  const { path } = splitLocale(incoming.nextUrl.pathname);
+  if (incoming.headers.has(LOCALE_REWRITE_HEADER) || isAccountPath(path)) {
     return null;
   }
+  if (isDiscountLinkPath(path)) {
+    return discountLinkResponse(incoming);
+  }
+  const appProxy = isAppProxyPath(path);
+  const request = appProxy ? withoutPrivateHeaders(incoming) : incoming;
   const context = createShopifyRouteContext(request);
   if (context === null) {
     return null;
@@ -361,12 +375,12 @@ function shopifyRoute(request: NextRequest): Promise<Response> | null {
     requestContext: context.requestContext,
     storefrontClient: context.storefrontClient,
     routeTemplates: ROUTE_TEMPLATES,
-    handlers: [PREDICTIVE_SEARCH_HANDLERS],
+    handlers: appProxy ? [appProxyHandlers()] : [PREDICTIVE_SEARCH_HANDLERS],
   });
 }
 
 export async function proxy(request: NextRequest): Promise<Response> {
-  const shopify = shopifyRoute(request);
+  const shopify = await shopifyRoute(request);
   if (shopify !== null) {
     return shopify;
   }
@@ -381,6 +395,12 @@ export async function proxy(request: NextRequest): Promise<Response> {
   if (route.kind === "redirect") {
     const url = request.nextUrl.clone();
     url.pathname = route.path;
+    return NextResponse.redirect(url, 308);
+  }
+  const browse = legacyBrowseRedirect(route.path, request.nextUrl.searchParams);
+  if (browse !== null) {
+    const url = request.nextUrl.clone();
+    url.search = browse.toString();
     return NextResponse.redirect(url, 308);
   }
   if (!isAccountPath(route.path)) {

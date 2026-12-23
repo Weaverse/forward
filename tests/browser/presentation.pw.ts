@@ -120,11 +120,11 @@ test.describe("premium presentation behavior", () => {
      * facet param round-trips, an applied value is marked, and the order
      * control carries everything it does not own — never about a particular
      * facet the theme decided to have. */
-    await gotoReady(page, "/shop/outerwear?sort=price-desc");
+    await gotoReady(page, "/shop/outerwear?sort_by=price-descending");
 
     const sortForm = page.locator('form[action="/shop/outerwear"]').first();
     await expect(sortForm).toHaveAttribute("method", "get");
-    await expect(page.getByLabel("Sort")).toHaveValue("price-desc");
+    await expect(page.getByLabel("Sort")).toHaveValue("price-descending");
 
     /* Below the desktop breakpoint the facets sit in a disclosure. */
     const facetLinks = page.locator('main a[href*="filter."]:visible');
@@ -134,10 +134,10 @@ test.describe("premium presentation behavior", () => {
     expect(await facetLinks.count()).toBeGreaterThan(0);
 
     const href = await facetLinks.first().getAttribute("href");
-    expect(href).toContain("sort=price-desc");
+    expect(href).toContain("sort_by=price-descending");
     await facetLinks.first().click();
     await expect(page).toHaveURL(/filter\./);
-    await expect(page).toHaveURL(/sort=price-desc/);
+    await expect(page).toHaveURL(/sort_by=price-descending/);
     await expect(
       page.locator('main a[aria-current="true"]:visible').first(),
     ).toBeVisible();

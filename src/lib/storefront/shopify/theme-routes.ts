@@ -1,3 +1,10 @@
+import {
+  articlePath,
+  blogPath,
+  collectionPath,
+} from "@/lib/routes/route-templates";
+import { safeDecodeRouteSegment } from "@/lib/routes/segments";
+
 /**
  * Shopify storefront paths and the theme routes that serve them.
  *
@@ -7,13 +14,18 @@
  * here maps to `null`; the caller decides whether that is a dropped menu link
  * or a rejected content link.
  */
+/** The handle a path names, decoded: the path helpers encode it again. */
+function handleIn(match: RegExpMatchArray): string {
+  return safeDecodeRouteSegment(match[1] ?? "");
+}
+
 const THEME_ROUTES: readonly [RegExp, (match: RegExpMatchArray) => string][] = [
   [/^\/$/, () => "/"],
   [/^\/collections$/, () => "/categories"],
   [/^\/collections\/all$/, () => "/shop"],
-  [/^\/collections\/([^/]+)$/, (match) => `/shop/${match[1]}`],
-  [/^\/blogs\/([^/]+)$/, (match) => `/archive/${match[1]}`],
-  [/^\/blogs\/[^/]+\/([^/]+)$/, (match) => `/journal/${match[1]}`],
+  [/^\/collections\/([^/]+)$/, (match) => collectionPath(handleIn(match))],
+  [/^\/blogs\/([^/]+)$/, (match) => blogPath(handleIn(match))],
+  [/^\/blogs\/[^/]+\/([^/]+)$/, (match) => articlePath(handleIn(match))],
   [
     /^\/(shop|categories|journal|archive|products|pages|policies)(\/[^/]+)?$/,
     (match) => match[0],
@@ -28,11 +40,14 @@ const THEME_ROUTES: readonly [RegExp, (match: RegExpMatchArray) => string][] = [
  */
 const MARKET_SUBFOLDER = /^\/[a-z]{2}(?:-[a-z]{2})?(?=\/|$)/;
 
-export function toThemePath(path: string): string | null {
-  return (
+export function toThemePath(href: string): string | null {
+  /* A link in merchant content can carry a query or a fragment. */
+  const suffix = /[?#].*$/s.exec(href)?.[0] ?? "";
+  const path = href.slice(0, href.length - suffix.length);
+  const route =
     matchThemeRoute(path) ??
-    matchThemeRoute(path.replace(MARKET_SUBFOLDER, "") || "/")
-  );
+    matchThemeRoute(path.replace(MARKET_SUBFOLDER, "") || "/");
+  return route === null ? null : `${route}${suffix}`;
 }
 
 function matchThemeRoute(path: string): string | null {

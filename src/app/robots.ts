@@ -9,15 +9,9 @@ const PAGE_PATHS = ["/cart", "/account", "/search"];
 /**
  * Sorted and multi-facet browse URLs duplicate the page they narrow. A single
  * facet stays crawlable as a landing page; canonicals handle the rest.
- * Forward's facets are `filter.*` params plus `price-min`/`price-max`.
+ * A price range is two facet params, `filter.v.price.gte` and `.lte`.
  */
-const BROWSE_PATTERNS = [
-  "/shop*sort=",
-  "/shop*filter.*filter.",
-  "/shop*filter.*price-m",
-  "/shop*price-m*filter.",
-  "/shop*price-m*price-m",
-];
+const BROWSE_PATTERNS = ["/shop*sort_by=", "/shop*filter.*filter."];
 
 /** Every market's copy of a path: unprefixed, then `/de-de/cart`… */
 function inEveryMarket(paths: readonly string[]): string[] {

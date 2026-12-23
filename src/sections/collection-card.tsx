@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Link } from "@/components/link";
 import { cn } from "@/lib/cn";
 import { eyebrow } from "@/lib/presentation/variants";
+import { collectionPath } from "@/lib/routes/route-templates";
 import type { Collection } from "@/lib/storefront/types";
 
 /**
@@ -25,7 +26,7 @@ export function CollectionCard({
   linkLabel: string;
 }) {
   return (
-    <Link className={CARD_CLASS} href={`/shop/${collection.handle}`}>
+    <Link className={CARD_CLASS} href={collectionPath(collection.handle)}>
       {collection.heroImage === null ? null : (
         <Image
           className={IMAGE_CLASS}

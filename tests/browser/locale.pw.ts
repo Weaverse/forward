@@ -10,8 +10,8 @@ test.describe("locale routing", () => {
   test("redirects an explicit default locale to the unprefixed URL", async ({
     page,
   }) => {
-    await gotoReady(page, "/en-us/shop?sort=name");
-    await expect(page).toHaveURL(/\/shop\?sort=name$/);
+    await gotoReady(page, "/en-us/shop?sort_by=title-ascending");
+    await expect(page).toHaveURL(/\/shop\?sort_by=title-ascending$/);
     expect(new URL(page.url()).pathname).toBe("/shop");
   });
 

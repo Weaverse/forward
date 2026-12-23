@@ -5,7 +5,6 @@
  * from the store. Every read fails closed: nothing falls back to fixtures.
  */
 
-import { searchNormalizedProducts } from "../catalog-query";
 import type { StorefrontDataSource } from "../data-source";
 import { catalogSortArguments, collectionSortArguments } from "../sort";
 import type {
@@ -16,6 +15,7 @@ import type {
   JournalBlog,
   Policy,
   Product,
+  ProductSearchPage,
   ShopIdentity,
   SiteNavigation,
   StorePage,
@@ -25,13 +25,15 @@ import type {
   AllProductsQueryExecutor,
   CatalogQueryExecutor,
   CollectionQueryExecutor,
+  CollectionQueryVariables,
   NavigationQueryExecutor,
   ProductQueryExecutor,
+  SearchQueryExecutor,
 } from "./client";
 import { COLLECTION_PAGE_SIZE } from "./collection-query";
 import type { ContentQueryExecutor } from "./content-client";
 import type { MappedContentResult } from "./content-mapper";
-import { ShopifyCatalogError } from "./errors";
+import { InvalidCursorError, ShopifyCatalogError } from "./errors";
 import {
   assembleCatalog,
   type CatalogPage,
@@ -39,6 +41,7 @@ import {
   mapCatalogPage,
   mapCollectionProductsResult,
   mapProductResult,
+  mapSearchResult,
 } from "./mapper";
 import {
   mapCollectionsResult,
@@ -55,6 +58,7 @@ export interface ShopifyCatalogDataSourceOptions {
   executeProduct: ProductQueryExecutor;
   executeCollection: CollectionQueryExecutor;
   executeAllProducts: AllProductsQueryExecutor;
+  executeSearch: SearchQueryExecutor;
   executeContent: ContentQueryExecutor;
   executeNavigation: NavigationQueryExecutor;
   /** Configured store origin used to reject cross-store menu URLs. */
@@ -87,6 +91,7 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
   readonly #executeProduct: ProductQueryExecutor;
   readonly #executeCollection: CollectionQueryExecutor;
   readonly #executeAllProducts: AllProductsQueryExecutor;
+  readonly #executeSearch: SearchQueryExecutor;
   readonly #executeContent: ContentQueryExecutor;
   readonly #executeNavigation: NavigationQueryExecutor;
   readonly #storeDomain: string;
@@ -105,6 +110,7 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
     this.#executeProduct = options.executeProduct;
     this.#executeCollection = options.executeCollection;
     this.#executeAllProducts = options.executeAllProducts;
+    this.#executeSearch = options.executeSearch;
     this.#executeContent = options.executeContent;
     this.#executeNavigation = options.executeNavigation;
     this.#storeDomain = options.storeDomain;
@@ -116,8 +122,7 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
   }
 
   /* ponytail: reads every page in sequence; a catalog of thousands of products
-   * would want a handles-only read for the sitemap and Shopify search for the
-   * search page instead. */
+   * would want a handles-only read for the sitemap instead. */
   async #readCatalog(): Promise<readonly Product[]> {
     const pages: CatalogPage[] = [];
     let after: string | null = null;
@@ -197,8 +202,28 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
     return mapProductResult(await this.#executeProduct(handle));
   }
 
-  async searchProducts(query: string): Promise<readonly Product[]> {
-    return searchNormalizedProducts(await this.#loadCatalog(), query);
+  async searchProducts(
+    term: string,
+    cursor: Pick<CollectionProductsQuery, "after" | "before"> = {},
+  ): Promise<ProductSearchPage> {
+    const trimmed = term.trim();
+    if (trimmed === "") {
+      return {
+        products: [],
+        totalCount: 0,
+        pageInfo: {
+          hasNextPage: false,
+          hasPreviousPage: false,
+          startCursor: null,
+          endCursor: null,
+        },
+      };
+    }
+    return mapSearchResult(
+      await readPage(cursor, (paging) =>
+        this.#executeSearch({ term: trimmed, ...paging }),
+      ),
+    );
   }
 
   async listCollections(): Promise<readonly Collection[]> {
@@ -246,19 +271,16 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
     const { sortKey, reverse } = collectionSortArguments(
       query.sort ?? "featured",
     );
-    const pageBy = query.pageBy ?? COLLECTION_PAGE_SIZE;
-    /* A start cursor reads backwards, which Shopify expresses as `last`. */
-    const backwards = query.before !== undefined;
     return mapCollectionProductsResult(
-      await this.#executeCollection({
-        handle,
-        filters: query.filters ?? [],
-        sortKey,
-        reverse,
-        ...(backwards
-          ? { last: pageBy, startCursor: query.before }
-          : { first: pageBy, endCursor: query.after }),
-      }),
+      await readPage(query, (paging) =>
+        this.#executeCollection({
+          handle,
+          filters: query.filters ?? [],
+          sortKey,
+          reverse,
+          ...paging,
+        }),
+      ),
     );
   }
 
@@ -266,16 +288,10 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
     query: CollectionProductsQuery = {},
   ): Promise<CollectionProductsPage> {
     const { sortKey, reverse } = catalogSortArguments(query.sort ?? "featured");
-    const pageBy = query.pageBy ?? COLLECTION_PAGE_SIZE;
-    const backwards = query.before !== undefined;
     return mapAllProductsResult(
-      await this.#executeAllProducts({
-        sortKey,
-        reverse,
-        ...(backwards
-          ? { last: pageBy, startCursor: query.before }
-          : { first: pageBy, endCursor: query.after }),
-      }),
+      await readPage(query, (paging) =>
+        this.#executeAllProducts({ sortKey, reverse, ...paging }),
+      ),
     );
   }
 
@@ -356,5 +372,34 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
   async getPolicy(handle: string): Promise<Policy | null> {
     const { policies } = await this.#loadContent();
     return policies.find((policy) => policy.handle === handle) ?? null;
+  }
+}
+/**
+ * Reads the page a cursor points at. The cursor comes from the URL, so one
+ * Shopify does not recognize reads the first page instead of failing.
+ */
+async function readPage<Result>(
+  { after, before, pageBy = COLLECTION_PAGE_SIZE }: CollectionProductsQuery,
+  read: (
+    paging: Partial<
+      Pick<
+        CollectionQueryVariables,
+        "first" | "last" | "startCursor" | "endCursor"
+      >
+    >,
+  ) => Promise<Result>,
+): Promise<Result> {
+  try {
+    /* A start cursor reads backwards, which Shopify expresses as `last`. */
+    return await read(
+      before === undefined
+        ? { first: pageBy, endCursor: after }
+        : { last: pageBy, startCursor: before },
+    );
+  } catch (error) {
+    if (error instanceof InvalidCursorError) {
+      return read({ first: pageBy });
+    }
+    throw error;
   }
 }

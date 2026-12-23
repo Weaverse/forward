@@ -1,7 +1,13 @@
 "use client";
 
 import { useT } from "@/lib/i18n/t";
-import { SORT_OPTIONS } from "@/lib/storefront/sort";
+import { useBrowseForms } from "@/lib/storefront/browse-react";
+import {
+  AFTER_PARAM,
+  BEFORE_PARAM,
+  SORT_PARAM,
+} from "@/lib/storefront/filter-params";
+import { sortByParam, sortOptions } from "@/lib/storefront/sort";
 import type { ProductSort } from "@/lib/storefront/types";
 
 /**
@@ -45,18 +51,21 @@ export function SortForm({
   id: string;
 }) {
   const t = useT();
+  const { submitSort } = useBrowseForms();
   const preserved = [...params.entries()].filter(
-    ([key]) => key !== "sort" && key !== "after" && key !== "before",
+    ([key]) =>
+      key !== SORT_PARAM && key !== AFTER_PARAM && key !== BEFORE_PARAM,
   );
 
   return (
     <form
+      onSubmit={submitSort}
       className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-start"
       method="get"
       action={pathname}
     >
-      {preserved.map(([key, value]) => (
-        <input key={key} type="hidden" name={key} value={value} />
+      {preserved.map(([key, value], index) => (
+        <input key={`${key}-${index}`} type="hidden" name={key} value={value} />
       ))}
       <label
         className="font-field-meta text-caption font-medium text-text-muted tracking-field-meta uppercase"
@@ -67,10 +76,12 @@ export function SortForm({
       <select
         className={SORT_SELECT_CLASS}
         id={id}
-        name="sort"
-        defaultValue={sort}
+        name={SORT_PARAM}
+        /* Back and forward change the order without a remount. */
+        key={sort}
+        defaultValue={sortByParam(sort)}
       >
-        {SORT_OPTIONS.map((option) => (
+        {sortOptions(sort).map((option) => (
           <option key={option.value} value={option.value}>
             {t(option.labelKey)}
           </option>

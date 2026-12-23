@@ -6,7 +6,9 @@ import { DEFAULT_LOCALE, parseLocale } from "@/lib/i18n/locales";
 import { routeLocale, routeRenderMode } from "@/lib/i18n/route-locale";
 import { getTranslator } from "@/lib/i18n/translator";
 import { shopifyRedirectOrNotFound } from "@/lib/routes/not-found";
+import { collectionPath } from "@/lib/routes/route-templates";
 import { breadcrumbJsonLd } from "@/lib/seo/structured-data";
+import { BrowseProvider } from "@/lib/storefront/browse-react";
 import { getStorefront } from "@/lib/storefront/data-source";
 import {
   AFTER_PARAM,
@@ -51,7 +53,7 @@ export async function generateMetadata({
   return {
     title: t("meta.collectionTitle", { title: collection.title }),
     description: collection.description,
-    alternates: marketAlternates(`/shop/${collectionHandle}`, locale),
+    alternates: marketAlternates(collectionPath(collection.handle), locale),
     openGraph: {
       title: collection.title,
       description: collection.description,
@@ -142,15 +144,24 @@ export default async function CollectionPage(props: CollectionPageProps) {
           locale,
         )}
       />
-      <WeaversePage
-        data={weaversePage}
-        dataContext={{
-          collection,
-          collectionProducts: page.products,
-          browse: { filters: page.filters, sort, pageInfo: page.pageInfo },
+      <BrowseProvider
+        data={{
+          id: collection.id,
+          handle: collection.handle,
+          productsCount: page.products.length,
+          dataSearch: params.toString(),
         }}
-        projectId={projectId}
-      />
+      >
+        <WeaversePage
+          data={weaversePage}
+          dataContext={{
+            collection,
+            collectionProducts: page.products,
+            browse: { filters: page.filters, sort, pageInfo: page.pageInfo },
+          }}
+          projectId={projectId}
+        />
+      </BrowseProvider>
     </>
   );
 }

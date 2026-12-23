@@ -33,18 +33,25 @@ import {
   COLLECTION_CACHE_KEY,
   NAVIGATION_CACHE_KEY,
   PRODUCT_CACHE_KEY,
+  SEARCH_CACHE_KEY,
 } from "./cache-policy";
 import {
   ALL_PRODUCTS_QUERY,
   COLLECTION_PRODUCTS_QUERY,
+  SEARCH_PRODUCTS_QUERY,
 } from "./collection-query";
 import type { ShopifyCatalogConfig } from "./env";
-import { ShopifyCatalogError, safeErrorLabel } from "./errors";
+import {
+  InvalidCursorError,
+  ShopifyCatalogError,
+  safeErrorLabel,
+} from "./errors";
 import {
   mapAllProductsResult,
   mapCatalogPage,
   mapCollectionProductsResult,
   mapProductResult,
+  mapSearchResult,
   RELATED_PRODUCT_CANDIDATES,
 } from "./mapper";
 import {
@@ -105,6 +112,16 @@ export type AllProductsQueryExecutor = (
   > & {
     sortKey: ProductSortKeys;
   },
+) => Promise<CatalogQueryResult>;
+
+/** A search term and the cursor of the page to read. */
+export type SearchQueryVariables = Pick<
+  CollectionQueryVariables,
+  "first" | "last" | "startCursor" | "endCursor"
+> & { term: string };
+
+export type SearchQueryExecutor = (
+  variables: SearchQueryVariables,
 ) => Promise<CatalogQueryResult>;
 
 export interface NavigationQueryResult {
@@ -177,6 +194,12 @@ function readGraphQLErrors(
     );
   }
   return errors;
+}
+
+/** Shopify answers a cursor it did not issue with "Malformed cursor". */
+function isCursorError(error: unknown): boolean {
+  const message = (error as { message?: unknown } | null)?.message;
+  return typeof message === "string" && /\bcursor\b/i.test(message);
 }
 
 export function createStorefrontReadClient(
@@ -428,6 +451,11 @@ function createPagedExecutor<Variables>(
     try {
       const { data, errors } = await read(client, variables);
       const graphQLErrors = readGraphQLErrors(errors, "catalog");
+      if (graphQLErrors.some(isCursorError)) {
+        throw new InvalidCursorError(
+          `Storefront API ${label} request had an invalid cursor.`,
+        );
+      }
       if (graphQLErrors.length > 0) {
         throw new ShopifyCatalogError(
           `Storefront API ${label} response contained ${graphQLErrors.length} error(s).`,
@@ -508,5 +536,23 @@ export function createAllProductsQueryExecutor(
         },
       }),
     mapAllProductsResult,
+  );
+}
+
+/** Builds the product search executor. */
+export function createSearchQueryExecutor(
+  config: ShopifyCatalogConfig,
+  options: CatalogQueryExecutorOptions = {},
+): SearchQueryExecutor {
+  return createPagedExecutor(
+    config,
+    options,
+    "search",
+    SEARCH_CACHE_KEY,
+    (client, variables: SearchQueryVariables) =>
+      client.graphql(SEARCH_PRODUCTS_QUERY, {
+        variables: { term: variables.term, ...pagingVariables(variables) },
+      }),
+    mapSearchResult,
   );
 }

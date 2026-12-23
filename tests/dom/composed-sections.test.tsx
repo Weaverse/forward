@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen/next";
 import { describe, it } from "vite-plus/test";
+import { BrowseProvider } from "@/lib/storefront/browse-react";
 import { resolveProductSelection } from "@/lib/storefront/product-state";
 import type { Product } from "@/lib/storefront/types";
 import { WEAVERSE_COMPONENTS } from "@/lib/weaverse/components";
@@ -201,25 +202,30 @@ describe("composed components are addressable by Studio", () => {
     it(`forwards the runtime identity attributes on ${type}`, () => {
       const element = <Component data-wv-id="item-1" data-wv-type={type} />;
       const { container } = renderWithCart(
-        <StorefrontDataProvider value={ROUTE_CONTEXT}>
-          {/* An `mp--*` child only renders inside its `main-product` shell,
-           * which provides the resolved selection. */}
-          {type.startsWith("mp--") ? (
-            <MainProductContext value={MAIN_PRODUCT_STATE}>
-              {element}
-            </MainProductContext>
-          ) : type.startsWith("af--") ? (
-            /* An `af--*` child renders the articles its shell provides; the
-             * title is a blog page's, which an unset header heading uses. */
-            <ArticleFeedContext
-              value={{ articles: JOURNAL_FIXTURES, title: "Field Notes" }}
-            >
-              {element}
-            </ArticleFeedContext>
-          ) : (
-            element
-          )}
-        </StorefrontDataProvider>,
+        <BrowseProvider
+          data={{ id: null, handle: "all", productsCount: 0, dataSearch: "" }}
+        >
+          {" "}
+          <StorefrontDataProvider value={ROUTE_CONTEXT}>
+            {/* An `mp--*` child only renders inside its `main-product` shell,
+             * which provides the resolved selection. */}
+            {type.startsWith("mp--") ? (
+              <MainProductContext value={MAIN_PRODUCT_STATE}>
+                {element}
+              </MainProductContext>
+            ) : type.startsWith("af--") ? (
+              /* An `af--*` child renders the articles its shell provides; the
+               * title is a blog page's, which an unset header heading uses. */
+              <ArticleFeedContext
+                value={{ articles: JOURNAL_FIXTURES, title: "Field Notes" }}
+              >
+                {element}
+              </ArticleFeedContext>
+            ) : (
+              element
+            )}
+          </StorefrontDataProvider>
+        </BrowseProvider>,
       );
 
       const root = container.firstElementChild;

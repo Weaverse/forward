@@ -6,6 +6,7 @@ import { describe, it } from "vite-plus/test";
 import { SortForm } from "@/components/sort-form";
 import { STATIC_CONTENT } from "@/lib/i18n/static-content";
 import { T } from "@/lib/i18n/t";
+import { BrowseProvider } from "@/lib/storefront/browse-react";
 import { renderWithCart } from "./harness";
 
 describe("theme copy", () => {
@@ -66,12 +67,16 @@ describe("theme copy", () => {
 
   it("labels the theme's sort options in the market's language", () => {
     renderWithCart(
-      <SortForm
-        id="sort"
-        params={new URLSearchParams()}
-        pathname="/shop"
-        sort="name"
-      />,
+      <BrowseProvider
+        data={{ id: null, handle: "all", productsCount: 0, dataSearch: "" }}
+      >
+        <SortForm
+          id="sort"
+          params={new URLSearchParams()}
+          pathname="/shop"
+          sort="name"
+        />
+      </BrowseProvider>,
       undefined,
       "de-de",
       {

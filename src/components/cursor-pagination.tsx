@@ -1,6 +1,9 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+
 import { Link } from "@/components/link";
+import { usePathname } from "@/lib/i18n/locale-context";
 import { useT } from "@/lib/i18n/t";
 import { pageHref } from "@/lib/storefront/filter-params";
 import type { CollectionProductsPage } from "@/lib/storefront/types";
@@ -53,5 +56,20 @@ export function CursorPagination({
         </Link>
       ) : null}
     </nav>
+  );
+}
+
+/** Paging for the search results, whose section renders on the server. */
+export function SearchPagination({
+  pageInfo,
+}: {
+  pageInfo: CollectionProductsPage["pageInfo"];
+}) {
+  return (
+    <CursorPagination
+      pageInfo={pageInfo}
+      pathname={usePathname()}
+      params={useSearchParams()}
+    />
   );
 }

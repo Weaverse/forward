@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Link } from "@/components/link";
+import { articlePath } from "@/lib/routes/route-templates";
 
 import { eyebrow, sectionHeading, textLink } from "@/lib/presentation/variants";
 import type { JournalArticle } from "@/lib/storefront/types";
@@ -32,7 +33,7 @@ export function JournalGrid({
             key={article.handle}
             className="col-span-full sm:col-span-6 md:col-span-4"
           >
-            <Link href={`/journal/${article.handle}`}>
+            <Link href={articlePath(article.handle)}>
               {article.heroImage === null ? null : (
                 <Image
                   className="mb-4.5 aspect-4/3 object-cover"
