@@ -1,4 +1,5 @@
 import { Link } from "@/components/link";
+import { policyPath } from "@/lib/routes/route-templates";
 
 import {
   RichTextParagraph,
@@ -38,7 +39,7 @@ export function PolicyDocument({
             {allPolicies.map((entry) => (
               <p key={entry.handle}>
                 <Link
-                  href={`/policies/${entry.handle}`}
+                  href={policyPath(entry.handle)}
                   aria-current={
                     entry.handle === policy.handle ? "page" : undefined
                   }

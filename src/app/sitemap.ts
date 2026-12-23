@@ -1,4 +1,12 @@
 import type { MetadataRoute } from "next";
+import {
+  articlePath,
+  blogPath,
+  collectionPath,
+  pagePath,
+  policyPath,
+  productPath,
+} from "@/lib/routes/route-templates";
 
 import { CANONICAL_ROUTES } from "@/lib/routes/route-contract";
 import { siteBaseUrl } from "@/lib/routes/site";
@@ -50,15 +58,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const dynamicEntries = [
-    ...products.map((product) => `/products/${product.handle}`),
-    ...collections.map((collection) => `/shop/${collection.handle}`),
+    ...products.map((product) => productPath(product.handle)),
+    ...collections.map((collection) => collectionPath(collection.handle)),
     /* `/journal` is a composed custom page the theme ships, so the static
      * routes above no longer list it. */
     "/journal",
-    ...blogs.map((blog) => `/archive/${blog.handle}`),
-    ...articles.map((article) => `/journal/${article.handle}`),
-    ...pages.map((page) => `/pages/${page.handle}`),
-    ...policies.map((policy) => `/policies/${policy.handle}`),
+    ...blogs.map((blog) => blogPath(blog.handle)),
+    ...articles.map((article) => articlePath(article.handle)),
+    ...pages.map((page) => pagePath(page.handle)),
+    ...policies.map((policy) => policyPath(policy.handle)),
   ].map((path) => ({
     url: toUrl(path),
     changeFrequency: "weekly" as const,

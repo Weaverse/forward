@@ -5,6 +5,7 @@
  */
 
 import type { CSSProperties } from "react";
+import { productPath } from "@/lib/routes/route-templates";
 
 import { isShopifyProductImageUrl } from "./image-source";
 import type {
@@ -212,7 +213,7 @@ export function productSelectionHref(
     else params.set(key, value);
   }
   const query = params.toString();
-  return `/products/${product.handle}${query === "" ? "" : `?${query}`}`;
+  return `${productPath(product.handle)}${query === "" ? "" : `?${query}`}`;
 }
 
 /** Backwards-compatible card helper; PDP state uses productSelectionHref. */
@@ -220,7 +221,7 @@ export function productColorwayHref(
   product: Product,
   colorwayId: string,
 ): string {
-  const base = `/products/${product.handle}`;
+  const base = productPath(product.handle);
   const first = product.colorways[0];
   if (first !== undefined && colorwayId === first.id) return base;
   return `${base}?${COLORWAY_PARAM}=${encodeURIComponent(colorwayId)}`;

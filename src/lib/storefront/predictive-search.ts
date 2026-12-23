@@ -9,6 +9,12 @@
  */
 
 import type { PredictiveSearchData } from "@shopify/hydrogen";
+import {
+  articlePath,
+  collectionPath,
+  pagePath,
+  productPath,
+} from "@/lib/routes/route-templates";
 
 import { isShopifyProductImageUrl } from "./image-source";
 import type { Money } from "./types";
@@ -100,7 +106,7 @@ export function predictiveSearchGroups(items: Items): PredictiveSearchGroup[] {
         kind: "product",
         title: product.title,
         href: withTracking(
-          `/products/${product.handle}`,
+          productPath(product.handle),
           {},
           product.trackingParameters,
         ),
@@ -114,7 +120,7 @@ export function predictiveSearchGroups(items: Items): PredictiveSearchGroup[] {
         kind: "collection",
         title: collection.title,
         href: withTracking(
-          `/shop/${collection.handle}`,
+          collectionPath(collection.handle),
           {},
           collection.trackingParameters,
         ),
@@ -127,11 +133,7 @@ export function predictiveSearchGroups(items: Items): PredictiveSearchGroup[] {
       options: items.pages.map((page) => ({
         kind: "page",
         title: page.title,
-        href: withTracking(
-          `/pages/${page.handle}`,
-          {},
-          page.trackingParameters,
-        ),
+        href: withTracking(pagePath(page.handle), {}, page.trackingParameters),
         image: null,
         price: null,
       })),
@@ -142,7 +144,7 @@ export function predictiveSearchGroups(items: Items): PredictiveSearchGroup[] {
         kind: "article",
         title: article.title,
         href: withTracking(
-          `/journal/${article.handle}`,
+          articlePath(article.handle),
           {},
           article.trackingParameters,
         ),

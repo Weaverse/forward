@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Link } from "@/components/link";
+import { productPath } from "@/lib/routes/route-templates";
 
 import {
   cartLineOptions,
@@ -45,7 +46,7 @@ function ShopifyCartLine({
   const { formProps, register } = useShopifyCartForm();
   const title = line.merchandise?.product.title ?? t("cart.fallbackTitle");
   const handle = line.merchandise?.product.handle;
-  const href = handle === undefined ? "/shop" : `/products/${handle}`;
+  const href = handle === undefined ? "/shop" : productPath(handle);
   const details = cartLineOptions(line.merchandise?.selectedOptions);
   /* Shopify falls back to the product image, so none at all means an
    * image-less product: show the placeholder. */

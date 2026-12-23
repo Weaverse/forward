@@ -12,6 +12,7 @@ import {
   textLink,
   VIEWPORT_SECTION_CLASS,
 } from "@/lib/presentation/variants";
+import { productPath } from "@/lib/routes/route-templates";
 import type { Product, StorefrontImage } from "@/lib/storefront/types";
 import type { WeaverseElementProps } from "../weaverse-element";
 
@@ -69,7 +70,7 @@ function KitCallout({
           {product?.subtitle ?? PLACEHOLDER_SUBTITLE}
         </p>
         {product ? (
-          <Link className={textLink()} href={`/products/${product.handle}`}>
+          <Link className={textLink()} href={productPath(product.handle)}>
             {linkLabel}
           </Link>
         ) : (
@@ -80,7 +81,7 @@ function KitCallout({
         {tiles.length > 0
           ? tiles.map((tile) => (
               <Link
-                href={`/products/${tile.product.handle}`}
+                href={productPath(tile.product.handle)}
                 key={tile.product.handle}
               >
                 <Image

@@ -1,5 +1,6 @@
 import { splitLocale } from "@/lib/i18n/locales";
 import type { ThemeTranslate, TranslationKey } from "@/lib/i18n/static-content";
+import { collectionPath } from "@/lib/routes/route-templates";
 import type {
   Collection,
   NavItem,
@@ -161,7 +162,7 @@ export function fieldIndexCollections(
   }
   return children.map((item, index) => {
     const collection = collections.find(
-      (entry) => item.href === `/shop/${entry.handle}`,
+      (entry) => item.href === collectionPath(entry.handle),
     );
     return {
       id: item.href,

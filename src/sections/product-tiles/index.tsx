@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Link } from "@/components/link";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/t";
+import { productPath } from "@/lib/routes/route-templates";
 import type { Product, StorefrontImage } from "@/lib/storefront/types";
 import {
   elementAttributes,
@@ -62,7 +63,7 @@ function ProductTiles({ loaderData, ...rest }: ProductTilesProps) {
       {tiles.map(({ product, image }) => (
         <Link
           className={TILE_CLASS}
-          href={`/products/${product.handle}`}
+          href={productPath(product.handle)}
           key={product.handle}
         >
           <Image

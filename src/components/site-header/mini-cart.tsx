@@ -13,6 +13,7 @@ import {
 } from "@/lib/cart/shopify-cart-react";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { useT } from "@/lib/i18n/t";
+import { productPath } from "@/lib/routes/route-templates";
 import { PRODUCT_PLACEHOLDER_IMAGE } from "@/lib/storefront/image-source";
 
 /** Long enough to read, short enough not to sit over the page. */
@@ -134,7 +135,7 @@ function ShopifyMiniCartBody({ variantId }: { variantId: string }) {
           ? null
           : {
               title,
-              href: handle === undefined ? "/cart" : `/products/${handle}`,
+              href: handle === undefined ? "/cart" : productPath(handle),
               /* Shopify falls back to the product image, so none at all
                * means an image-less product: show the placeholder. */
               image:

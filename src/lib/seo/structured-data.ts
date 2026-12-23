@@ -5,6 +5,7 @@
  */
 
 import { type LocaleId, localizePath } from "@/lib/i18n/locales";
+import { productPath } from "@/lib/routes/route-templates";
 import { siteBaseUrl } from "@/lib/routes/site";
 import { isPlaceholderImage } from "@/lib/storefront/image-source";
 import {
@@ -36,7 +37,7 @@ export function productJsonLd(product: Product, locale: LocaleId): JsonLd {
     "@type": "Product",
     name: product.title,
     description: product.description,
-    url: absoluteUrl(`/products/${product.handle}`, locale),
+    url: absoluteUrl(productPath(product.handle), locale),
     ...(images.length === 0 ? {} : { image: [...new Set(images)] }),
     ...(product.category === "" ? {} : { category: product.category }),
     offers: product.variants.map((variant) => ({

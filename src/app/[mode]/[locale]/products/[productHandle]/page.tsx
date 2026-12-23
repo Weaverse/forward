@@ -7,6 +7,7 @@ import { DEFAULT_LOCALE, type LocaleId, parseLocale } from "@/lib/i18n/locales";
 import { routeLocale, routeRenderMode } from "@/lib/i18n/route-locale";
 import { getTranslator } from "@/lib/i18n/translator";
 import { shopifyRedirectOrNotFound } from "@/lib/routes/not-found";
+import { productPath } from "@/lib/routes/route-templates";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
@@ -62,7 +63,7 @@ export async function generateMetadata({
       /* Next's OpenGraph types have no `product`; `website` is the ogp.me
        * type Next can render for it. */
       type: "website",
-      url: absoluteUrl(`/products/${product.handle}`, locale),
+      url: absoluteUrl(productPath(product.handle), locale),
       title: product.title,
       description,
       ...(image === undefined || isPlaceholderImage(image)
@@ -178,7 +179,7 @@ export default async function ProductPage(props: ProductPageProps) {
             [
               [t("meta.breadcrumbHome"), "/"],
               [t("meta.shopTitle"), "/shop"],
-              [product.title, `/products/${product.handle}`],
+              [product.title, productPath(product.handle)],
             ],
             locale,
           ),

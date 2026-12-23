@@ -5,6 +5,7 @@ import { cva } from "class-variance-authority";
 import Image from "next/image";
 import { type ReactNode, useContext, useState } from "react";
 import { Link } from "@/components/link";
+import { productPath } from "@/lib/routes/route-templates";
 
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/t";
@@ -191,7 +192,7 @@ function FeaturedBadge({
         "group flex items-center gap-4 px-6 text-text-inverse hover:bg-ink/35",
         className,
       )}
-      href={`/products/${product.handle}`}
+      href={productPath(product.handle)}
     >
       {thumbnail ? (
         <Image

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Link } from "@/components/link";
 import type { LocaleId } from "@/lib/i18n/locales";
 import { eyebrow } from "@/lib/presentation/variants";
+import { articlePath } from "@/lib/routes/route-templates";
 import { formatDate } from "@/lib/storefront/format";
 import type { JournalArticle } from "@/lib/storefront/types";
 
@@ -16,7 +17,7 @@ export function JournalLead({ linkLabel, locale, article }: JournalLeadProps) {
   return (
     <Link
       className="mx-3 grid min-h-205 grid-cols-1 bg-ink text-text-inverse md:mx-7 md:grid-cols-split-65"
-      href={`/journal/${article.handle}`}
+      href={articlePath(article.handle)}
     >
       <div className="order-1 m-6 min-h-state-min md:order-2 md:min-h-auto">
         {article.heroImage === null ? null : (

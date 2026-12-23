@@ -51,10 +51,10 @@ import {
   splitLocale,
 } from "@/lib/i18n/locales";
 import { SHOPIFY_I18N } from "@/lib/i18n/shopify-i18n";
+import { ROUTE_TEMPLATES } from "@/lib/routes/route-templates";
 import {
   createShopifyRouteContext,
   PREDICTIVE_SEARCH_HANDLERS,
-  ROUTE_TEMPLATES,
   STOREFRONT_URL_HEADER,
 } from "@/lib/routes/shopify-routes";
 import { applyContentSecurityPolicy } from "@/lib/security/content-security-policy";

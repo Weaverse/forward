@@ -5,6 +5,7 @@ import { Link } from "@/components/link";
 import { Section } from "@/components/section";
 import { cn } from "@/lib/cn";
 import { eyebrow, sectionHeading, textLink } from "@/lib/presentation/variants";
+import { articlePath } from "@/lib/routes/route-templates";
 import type { JournalArticle } from "@/lib/storefront/types";
 import type { WeaverseElementProps } from "../weaverse-element";
 
@@ -73,7 +74,7 @@ function RepairAndJournal({
               {article.title}
             </h2>
             <p className="mb-prose-paragraph">{article.excerpt}</p>
-            <Link className={textLink()} href={`/journal/${article.handle}`}>
+            <Link className={textLink()} href={articlePath(article.handle)}>
               {journalLinkLabel}
             </Link>
           </div>

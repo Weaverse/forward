@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import type { TranslationKey } from "@/lib/i18n/static-content";
 import { useT } from "@/lib/i18n/t";
 import { cta, eyebrow } from "@/lib/presentation/variants";
+import { productPath } from "@/lib/routes/route-templates";
 import type { Product, StorefrontImage } from "@/lib/storefront/types";
 import {
   elementAttributes,
@@ -72,7 +73,7 @@ function ProductCaseStudy({
           ))}
         </dl>
         {product ? (
-          <Link className={ctaClass} href={`/products/${product.handle}`}>
+          <Link className={ctaClass} href={productPath(product.handle)}>
             {ctaLabel}
           </Link>
         ) : (
