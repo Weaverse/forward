@@ -10,7 +10,7 @@ import {
   catalogSortArguments,
   collectionSortArguments,
   parseProductSort,
-  SORT_OPTIONS,
+  sortOptions,
 } from "../src/lib/storefront/sort.ts";
 
 describe("sort vocabulary", () => {
@@ -34,7 +34,7 @@ describe("sort vocabulary", () => {
 
   it("reads and writes Shopify's own sort_by values", () => {
     assert.deepEqual(
-      SORT_OPTIONS.map(({ value }) => value),
+      sortOptions("featured").map(({ value }) => value),
       [
         "collection-default",
         "best-selling",
@@ -45,6 +45,14 @@ describe("sort vocabulary", () => {
       ],
     );
     assert.equal(parseProductSort("price-descending"), "price-desc");
+    /* Orders the menu leaves out still work from a Shopify URL. */
+    assert.deepEqual(
+      collectionSortArguments(parseProductSort("title-descending")),
+      { sortKey: "TITLE", reverse: true },
+    );
+    assert.ok(
+      sortOptions("oldest").some(({ value }) => value === "created-ascending"),
+    );
   });
 
   it("falls back to the merchant's own order for an unknown sort", () => {

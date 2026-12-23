@@ -24,6 +24,7 @@ import {
   STORE_DOMAIN_ENV_KEY,
 } from "../src/lib/storefront/shopify/env.ts";
 import {
+  InvalidCursorError,
   ShopifyCatalogError,
   ShopifyConfigurationError,
   safeErrorLabel,
@@ -1352,6 +1353,39 @@ describe("ShopifyCatalogDataSource", () => {
       { term: "shell", first: 12, endCursor: undefined },
       { term: "shell", last: 12, startCursor: "a" },
     ]);
+  });
+
+  it("reads the first page when the URL's cursor is not Shopify's", async () => {
+    const cursors: unknown[] = [];
+    const source = new ShopifyCatalogDataSource({
+      ...UNREAD_EXECUTORS,
+      execute: async () => catalogResponse(),
+      executeNavigation: async () => navigationResponse(),
+      executeSearch: async ({ endCursor }) => {
+        cursors.push(endCursor);
+        if (endCursor !== undefined) {
+          throw new InvalidCursorError("invalid cursor");
+        }
+        return {
+          data: {
+            search: {
+              totalCount: 0,
+              pageInfo: {
+                hasNextPage: false,
+                hasPreviousPage: false,
+                startCursor: null,
+                endCursor: null,
+              },
+              nodes: [],
+            },
+          },
+        };
+      },
+      storeDomain: SYNTHETIC_STORE_DOMAIN,
+      mainMenuHandle: DEFAULT_MAIN_MENU_HANDLE,
+    });
+    await source.searchProducts("shell", { after: "bad" });
+    assert.deepEqual(cursors, ["bad", undefined]);
   });
 
   it("reads content only from the store", async () => {

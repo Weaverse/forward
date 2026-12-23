@@ -25,6 +25,7 @@ import type {
   AllProductsQueryExecutor,
   CatalogQueryExecutor,
   CollectionQueryExecutor,
+  CollectionQueryVariables,
   NavigationQueryExecutor,
   ProductQueryExecutor,
   SearchQueryExecutor,
@@ -32,7 +33,7 @@ import type {
 import { COLLECTION_PAGE_SIZE } from "./collection-query";
 import type { ContentQueryExecutor } from "./content-client";
 import type { MappedContentResult } from "./content-mapper";
-import { ShopifyCatalogError } from "./errors";
+import { InvalidCursorError, ShopifyCatalogError } from "./errors";
 import {
   assembleCatalog,
   type CatalogPage,
@@ -219,12 +220,9 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
       };
     }
     return mapSearchResult(
-      await this.#executeSearch({
-        term: trimmed,
-        ...(cursor.before === undefined
-          ? { first: COLLECTION_PAGE_SIZE, endCursor: cursor.after }
-          : { last: COLLECTION_PAGE_SIZE, startCursor: cursor.before }),
-      }),
+      await readPage(cursor, (paging) =>
+        this.#executeSearch({ term: trimmed, ...paging }),
+      ),
     );
   }
 
@@ -273,19 +271,16 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
     const { sortKey, reverse } = collectionSortArguments(
       query.sort ?? "featured",
     );
-    const pageBy = query.pageBy ?? COLLECTION_PAGE_SIZE;
-    /* A start cursor reads backwards, which Shopify expresses as `last`. */
-    const backwards = query.before !== undefined;
     return mapCollectionProductsResult(
-      await this.#executeCollection({
-        handle,
-        filters: query.filters ?? [],
-        sortKey,
-        reverse,
-        ...(backwards
-          ? { last: pageBy, startCursor: query.before }
-          : { first: pageBy, endCursor: query.after }),
-      }),
+      await readPage(query, (paging) =>
+        this.#executeCollection({
+          handle,
+          filters: query.filters ?? [],
+          sortKey,
+          reverse,
+          ...paging,
+        }),
+      ),
     );
   }
 
@@ -293,16 +288,10 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
     query: CollectionProductsQuery = {},
   ): Promise<CollectionProductsPage> {
     const { sortKey, reverse } = catalogSortArguments(query.sort ?? "featured");
-    const pageBy = query.pageBy ?? COLLECTION_PAGE_SIZE;
-    const backwards = query.before !== undefined;
     return mapAllProductsResult(
-      await this.#executeAllProducts({
-        sortKey,
-        reverse,
-        ...(backwards
-          ? { last: pageBy, startCursor: query.before }
-          : { first: pageBy, endCursor: query.after }),
-      }),
+      await readPage(query, (paging) =>
+        this.#executeAllProducts({ sortKey, reverse, ...paging }),
+      ),
     );
   }
 
@@ -383,5 +372,34 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
   async getPolicy(handle: string): Promise<Policy | null> {
     const { policies } = await this.#loadContent();
     return policies.find((policy) => policy.handle === handle) ?? null;
+  }
+}
+/**
+ * Reads the page a cursor points at. The cursor comes from the URL, so one
+ * Shopify does not recognize reads the first page instead of failing.
+ */
+async function readPage<Result>(
+  { after, before, pageBy = COLLECTION_PAGE_SIZE }: CollectionProductsQuery,
+  read: (
+    paging: Partial<
+      Pick<
+        CollectionQueryVariables,
+        "first" | "last" | "startCursor" | "endCursor"
+      >
+    >,
+  ) => Promise<Result>,
+): Promise<Result> {
+  try {
+    /* A start cursor reads backwards, which Shopify expresses as `last`. */
+    return await read(
+      before === undefined
+        ? { first: pageBy, endCursor: after }
+        : { last: pageBy, startCursor: before },
+    );
+  } catch (error) {
+    if (error instanceof InvalidCursorError) {
+      return read({ first: pageBy });
+    }
+    throw error;
   }
 }

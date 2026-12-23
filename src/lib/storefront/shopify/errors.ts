@@ -26,6 +26,9 @@ export class ShopifyCatalogError extends Error {
   }
 }
 
+/** The page cursor in the URL is not one Shopify issued. */
+export class InvalidCursorError extends ShopifyCatalogError {}
+
 /**
  * Safe label for a caught value. Only the error class name is used, because
  * Storefront error messages can carry query text and request context.

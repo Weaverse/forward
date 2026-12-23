@@ -1,13 +1,13 @@
 "use client";
 
 import { useT } from "@/lib/i18n/t";
-import { useBrowseForm } from "@/lib/storefront/browse-react";
+import { useBrowseForms } from "@/lib/storefront/browse-react";
 import {
   AFTER_PARAM,
   BEFORE_PARAM,
   SORT_PARAM,
 } from "@/lib/storefront/filter-params";
-import { SORT_OPTIONS, sortByParam } from "@/lib/storefront/sort";
+import { sortByParam, sortOptions } from "@/lib/storefront/sort";
 import type { ProductSort } from "@/lib/storefront/types";
 
 /**
@@ -51,7 +51,7 @@ export function SortForm({
   id: string;
 }) {
   const t = useT();
-  const { formProps } = useBrowseForm();
+  const { submitSort } = useBrowseForms();
   const preserved = [...params.entries()].filter(
     ([key]) =>
       key !== SORT_PARAM && key !== AFTER_PARAM && key !== BEFORE_PARAM,
@@ -59,7 +59,7 @@ export function SortForm({
 
   return (
     <form
-      {...formProps()}
+      onSubmit={submitSort}
       className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-start"
       method="get"
       action={pathname}
@@ -81,7 +81,7 @@ export function SortForm({
         key={sort}
         defaultValue={sortByParam(sort)}
       >
-        {SORT_OPTIONS.map((option) => (
+        {sortOptions(sort).map((option) => (
           <option key={option.value} value={option.value}>
             {t(option.labelKey)}
           </option>

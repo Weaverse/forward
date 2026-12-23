@@ -41,7 +41,11 @@ import {
   SEARCH_PRODUCTS_QUERY,
 } from "./collection-query";
 import type { ShopifyCatalogConfig } from "./env";
-import { ShopifyCatalogError, safeErrorLabel } from "./errors";
+import {
+  InvalidCursorError,
+  ShopifyCatalogError,
+  safeErrorLabel,
+} from "./errors";
 import {
   mapAllProductsResult,
   mapCatalogPage,
@@ -190,6 +194,12 @@ function readGraphQLErrors(
     );
   }
   return errors;
+}
+
+/** Shopify answers a cursor it did not issue with "Malformed cursor". */
+function isCursorError(error: unknown): boolean {
+  const message = (error as { message?: unknown } | null)?.message;
+  return typeof message === "string" && /\bcursor\b/i.test(message);
 }
 
 export function createStorefrontReadClient(
@@ -441,6 +451,11 @@ function createPagedExecutor<Variables>(
     try {
       const { data, errors } = await read(client, variables);
       const graphQLErrors = readGraphQLErrors(errors, "catalog");
+      if (graphQLErrors.some(isCursorError)) {
+        throw new InvalidCursorError(
+          `Storefront API ${label} request had an invalid cursor.`,
+        );
+      }
       if (graphQLErrors.length > 0) {
         throw new ShopifyCatalogError(
           `Storefront API ${label} response contained ${graphQLErrors.length} error(s).`,

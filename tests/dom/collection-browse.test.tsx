@@ -207,6 +207,30 @@ describe("collection browse", () => {
     ]);
   });
 
+  it("keeps a facet that is still loading when the order changes", () => {
+    const { container } = renderBrowse("");
+    const link = container.querySelector<HTMLAnchorElement>(
+      "a[href*='filter.v.availability=1']",
+    );
+    const select = container.querySelector<HTMLSelectElement>(
+      "select[name='sort_by']",
+    );
+    const price = container.querySelector<HTMLInputElement>(
+      "input[name='filter.v.price.gte']",
+    );
+    assert.ok(link && select?.form && price?.form);
+    fireEvent.click(link);
+    fireEvent.change(select, { target: { value: "price-ascending" } });
+    fireEvent.submit(select.form);
+    fireEvent.change(price, { target: { value: "50" } });
+    fireEvent.submit(price.form);
+    assert.deepEqual(currentRoute().pushed, [
+      `${PATH}?filter.v.availability=1`,
+      `${PATH}?filter.v.availability=1&sort_by=price-ascending`,
+      `${PATH}?filter.v.availability=1&filter.v.price.gte=50&sort_by=price-ascending`,
+    ]);
+  });
+
   it("clears facets on click and keeps the order", () => {
     const { container } = renderBrowse(
       "filter.v.availability=1&sort_by=price-ascending",

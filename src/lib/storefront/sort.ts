@@ -62,19 +62,37 @@ const SORTS: Record<
     catalog: "TITLE",
     reverse: false,
   },
+  "name-desc": {
+    labelKey: "catalog.sortOptions.nameDesc",
+    collection: "TITLE",
+    catalog: "TITLE",
+    reverse: true,
+  },
+  oldest: {
+    labelKey: "catalog.sortOptions.oldest",
+    collection: "CREATED",
+    catalog: "CREATED_AT",
+    reverse: false,
+  },
 };
+
+/** Orders a Shopify URL can ask for that the theme's own menu leaves out. */
+const UNLISTED_SORTS = new Set<ProductSort>(["name-desc", "oldest"]);
 
 /** The `sort_by` value of an option, as Shopify writes it: `price-ascending`. */
 export function sortByParam(sort: ProductSort): string {
   return getSortByValue(SORTS[sort].collection, SORTS[sort].reverse);
 }
 
-export const SORT_OPTIONS = Object.entries(SORTS).map(
-  ([sort, { labelKey }]) => ({
-    value: sortByParam(sort as ProductSort),
-    labelKey,
-  }),
-);
+/** The order menu: the theme's options, plus the current one if unlisted. */
+export function sortOptions(current: ProductSort) {
+  return (Object.keys(SORTS) as ProductSort[])
+    .filter((sort) => sort === current || !UNLISTED_SORTS.has(sort))
+    .map((sort) => ({
+      value: sortByParam(sort),
+      labelKey: SORTS[sort].labelKey,
+    }));
+}
 
 const SORT_BY_PARAM = new Map(
   (Object.keys(SORTS) as ProductSort[]).map((sort) => [

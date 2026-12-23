@@ -4,7 +4,7 @@ import { Link } from "@/components/link";
 
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/t";
-import { useBrowseForm, useFilterLinks } from "@/lib/storefront/browse-react";
+import { useBrowseForms, useFilterLinks } from "@/lib/storefront/browse-react";
 import {
   AFTER_PARAM,
   BEFORE_PARAM,
@@ -109,7 +109,7 @@ function PriceRange({
   idPrefix: string;
 }) {
   const t = useT();
-  const { formProps } = useBrowseForm();
+  const { submitPrice } = useBrowseForms();
   const bounds = (() => {
     try {
       const parsed = JSON.parse(filter.values[0]?.input ?? "{}") as {
@@ -133,7 +133,7 @@ function PriceRange({
 
   return (
     <form
-      {...formProps()}
+      onSubmit={submitPrice}
       action={pathname}
       method="get"
       className="flex flex-col gap-2.5 pt-1"

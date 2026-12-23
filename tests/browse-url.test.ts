@@ -36,13 +36,42 @@ describe("browse URL", () => {
       { variantOption: { name: "Shoe size", value: "9.5" } },
       { productMetafield: { namespace: "custom", key: "fit", value: "slim" } },
       { variantMetafield: { namespace: "custom", key: "fill", value: "800" } },
-      { taxonomyMetafield: { key: "shopify.fabric", value: "wool" } },
+      /* The Storefront API's shape: it rejects one without a namespace. */
+      {
+        taxonomyMetafield: {
+          namespace: "shopify",
+          key: "color-pattern",
+          value: "gid://shopify/TaxonomyValue/1",
+        },
+      },
     ]) {
       const href = toggle("", filter);
       const params = new URL(href, "https://forward.example").searchParams;
       assert.deepEqual(parseFilterParams(params), [filter]);
       assert.equal(toggle(params.toString(), filter), PATH);
     }
+  });
+
+  it("writes a category metafield as Shopify does, and migrates its old URL", () => {
+    const filter = {
+      taxonomyMetafield: { namespace: "shopify", key: "fabric", value: "wool" },
+    };
+    assert.equal(toggle("", filter), `${PATH}?filter.v.t.shopify.fabric=wool`);
+    assert.equal(
+      migrated(
+        `filter.v.t.shopify.fabric=${encodeURIComponent(JSON.stringify(filter))}`,
+      ),
+      "filter.v.t.shopify.fabric=wool",
+    );
+  });
+
+  it("removes a facet whose param Shopify spelled another way", () => {
+    assert.equal(
+      toggle("filter.v.option.Shoe+size=9&sort_by=price-ascending", {
+        variantOption: { name: "Shoe size", value: "9" },
+      }),
+      `${PATH}?sort_by=price-ascending`,
+    );
   });
 
   it("adds values up, except availability, and returns to the first page", () => {

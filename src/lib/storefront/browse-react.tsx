@@ -5,8 +5,8 @@
  * shopper's filters, order and search term, and sends Shopify's
  * `shopify:collection:view`, `shopify:collection:update` and
  * `shopify:search:update` events. The URL stays the source of truth: every
- * control is a link or a GET form that works without JavaScript, and the store
- * takes over a plain click or submit.
+ * control is a real link or GET form, which works before the page hydrates and
+ * in a new tab, and the store takes over a plain click or submit.
  */
 
 import {
@@ -21,23 +21,27 @@ import {
   useCollectionForm,
 } from "@shopify/hydrogen/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { MouseEvent, ReactNode } from "react";
+import {
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+} from "react";
 
-import { startNavigationProgress } from "@/components/navigation-progress";
+import {
+  startNavigationProgress,
+  stopNavigationProgress,
+} from "@/components/navigation-progress";
 import { usePathname } from "@/lib/i18n/locale-context";
-import { parseFilterInput } from "@/lib/storefront/filter-params";
+import {
+  parsePriceForm,
+  SORT_PARAM,
+  toggledFilters,
+} from "@/lib/storefront/filter-params";
 
-/** Submits a browse form through the store. Spread `formProps()` on the form. */
-export { useCollectionForm as useBrowseForm };
-
-/** Opens a localized path with the App Router, showing the progress bar. */
-function useNavigate() {
-  const router = useRouter();
-  return (href: string, options?: { scroll: boolean }) => {
-    startNavigationProgress(href);
-    router.push(href, options);
-  };
-}
+/** Submits the search form through the store. Spread `formProps()` on it. */
+export { useCollectionForm as useSearchForm };
 
 /** Wraps a catalog or search page. `data` describes what the server read. */
 export function BrowseProvider({
@@ -48,29 +52,47 @@ export function BrowseProvider({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const navigate = useNavigate();
   const pathname = usePathname();
   const urlSearch = useSearchParams().toString();
+  /** The URL last asked for, until the router shows it. */
+  const requested = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (requested.current === browseUrl(pathname, urlSearch)) {
+      requested.current = null;
+    }
+  }, [pathname, urlSearch]);
+
+  function onChange(search: string) {
+    const href = browseUrl(pathname, search.replace(/^\?/, ""));
+    if (href === browseUrl(pathname, urlSearch)) {
+      /* Undone before it loaded: there is nowhere left to go. */
+      requested.current = null;
+      stopNavigationProgress();
+      router.replace(href, { scroll: false });
+      return;
+    }
+    /* Every change is its own history entry, as a followed link is, so Back
+     * undoes one filter at a time. Hydrogen asks again for a URL that a rapid
+     * second change made the router skip; that is the same entry. */
+    startNavigationProgress(href);
+    if (requested.current === href) {
+      router.replace(href, { scroll: false });
+    } else {
+      router.push(href, { scroll: false });
+    }
+    requested.current = href;
+  }
 
   return (
-    <CollectionProvider
-      data={data}
-      urlSearch={urlSearch}
-      onChange={(search) => {
-        /* Every change is its own history entry, as a followed link is, so
-         * Back undoes one filter at a time. Only a change that ends on the
-         * current URL replaces it. */
-        const href = `${pathname}${search}`;
-        if (new URLSearchParams(search).toString() === urlSearch) {
-          router.replace(href, { scroll: false });
-        } else {
-          navigate(href, { scroll: false });
-        }
-      }}
-    >
+    <CollectionProvider data={data} urlSearch={urlSearch} onChange={onChange}>
       {children}
     </CollectionProvider>
   );
+}
+
+function browseUrl(pathname: string, search: string): string {
+  return search === "" ? pathname : `${pathname}?${search}`;
 }
 
 /** A click the browser would follow in this tab: no modifier, main button. */
@@ -86,7 +108,7 @@ function isPlainClick(event: MouseEvent): boolean {
 
 /** Click handlers for the links that change the applied filters. */
 export function useFilterLinks() {
-  const { toggleFilterInput, setFilters } = useCollectionActions();
+  const { setFilters } = useCollectionActions();
   const filters = useCollection((state) => state.filters);
   function onPlainClick(change: () => void) {
     return (event: MouseEvent) => {
@@ -99,29 +121,42 @@ export function useFilterLinks() {
   return {
     /** Applies or removes a facet value by its Shopify `input`. */
     toggle: (input: string) =>
-      onPlainClick(() => {
-        const available = parseFilterInput(input)?.available;
-        if (
-          available == null ||
-          filters.some((filter) => filter.available === available)
-        ) {
-          toggleFilterInput(input);
-          return;
-        }
-        /* In stock and out of stock replace each other, as in the link's own
-         * href. Hydrogen's toggle would drop both. */
-        setFilters([
-          ...filters.filter((filter) => filter.available == null),
-          { available },
-        ]);
-      }),
+      onPlainClick(() => setFilters(toggledFilters(filters, input))),
     clear: () => onPlainClick(() => setFilters([])),
+  };
+}
+
+/**
+ * Submit handlers for the order and price forms. Each changes only its own
+ * part of the store: the form's hidden fields describe the page as it was
+ * rendered, and would undo a filter that is still loading.
+ */
+export function useBrowseForms() {
+  const { setFilters, setSortByValue } = useCollectionActions();
+  const filters = useCollection((state) => state.filters);
+  return {
+    submitSort: (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const value = new FormData(event.currentTarget).get(SORT_PARAM);
+      setSortByValue(String(value ?? ""));
+    },
+    submitPrice: (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const price = parsePriceForm(event.currentTarget);
+      const others = filters.filter((filter) => filter.price == null);
+      setFilters(price === null ? others : [...others, price]);
+    },
   };
 }
 
 /** The click handler for a link to the search page, given its localized URL. */
 export function useSearchLinkClick() {
-  const navigate = useNavigate();
+  const router = useRouter();
   return (href: string) =>
-    getSearchLinkProps(href, { onNavigate: (url) => navigate(url) }).onClick;
+    getSearchLinkProps(href, {
+      onNavigate: (url) => {
+        startNavigationProgress(url);
+        router.push(url);
+      },
+    }).onClick;
 }

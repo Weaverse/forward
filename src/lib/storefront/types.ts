@@ -273,5 +273,7 @@ export type ProductSort =
   | "price-asc"
   | "price-desc"
   | "name"
+  | "name-desc"
   | "best-selling"
-  | "newest";
+  | "newest"
+  | "oldest";

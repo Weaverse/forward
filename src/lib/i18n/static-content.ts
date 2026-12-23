@@ -139,6 +139,8 @@ export const STATIC_CONTENT = {
       priceAsc: "Price low–high",
       priceDesc: "Price high–low",
       name: "Name A–Z",
+      nameDesc: "Name Z–A",
+      oldest: "Oldest",
     },
     minimumPrice: "Minimum price",
     maximumPrice: "Maximum price",

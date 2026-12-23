@@ -14,7 +14,7 @@ import {
   usePredictiveSearchActions,
 } from "@/lib/predictive-search-react";
 import {
-  useBrowseForm,
+  useSearchForm,
   useSearchLinkClick,
 } from "@/lib/storefront/browse-react";
 import { formatMoney } from "@/lib/storefront/format";
@@ -66,7 +66,7 @@ function SearchCombobox({ defaultQuery }: PredictiveSearchFormProps) {
   const locale = useLocale();
   const { search } = usePredictiveSearchActions();
   const { status, result } = usePredictiveSearch();
-  const { formProps } = useBrowseForm();
+  const { formProps } = useSearchForm();
   const searchLinkClick = useSearchLinkClick();
   const [value, setValue] = useState(defaultQuery);
   const [open, setOpen] = useState(false);
