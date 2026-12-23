@@ -68,6 +68,7 @@ import {
   STOREFRONT_URL_HEADER,
 } from "@/lib/routes/shopify-routes";
 import { applyContentSecurityPolicy } from "@/lib/security/content-security-policy";
+import { legacyBrowseRedirect } from "@/lib/storefront/filter-params";
 import { renderModeFor, splitRenderMode } from "@/lib/weaverse/render-mode";
 
 const CUSTOMER_ACCOUNT_PROTOCOL_METHODS = new Map<string, string>([
@@ -394,6 +395,12 @@ export async function proxy(request: NextRequest): Promise<Response> {
   if (route.kind === "redirect") {
     const url = request.nextUrl.clone();
     url.pathname = route.path;
+    return NextResponse.redirect(url, 308);
+  }
+  const browse = legacyBrowseRedirect(route.path, request.nextUrl.searchParams);
+  if (browse !== null) {
+    const url = request.nextUrl.clone();
+    url.search = browse.toString();
     return NextResponse.redirect(url, 308);
   }
   if (!isAccountPath(route.path)) {

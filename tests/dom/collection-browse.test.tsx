@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { fireEvent } from "@testing-library/react";
 import { describe, it } from "vite-plus/test";
+import { BrowseProvider } from "@/lib/storefront/browse-react";
 import type { CollectionProductsPage } from "@/lib/storefront/types";
 import {
   type StorefrontDataContext,
@@ -13,7 +15,7 @@ import { COLLECTION_FIXTURES } from "../fixtures/storefront/collections";
 import { FILTER_FIXTURES } from "../fixtures/storefront/filters";
 import { PRODUCT_FIXTURES } from "../fixtures/storefront/products";
 import { renderWithCart as render } from "./harness";
-import { setRoute } from "./preload";
+import { currentRoute, setRoute } from "./preload";
 
 const COLLECTION = COLLECTION_FIXTURES[0];
 const PATH = `/shop/${COLLECTION?.handle}`;
@@ -46,13 +48,22 @@ function routeContext(
 function renderBrowse(query: string, context = routeContext()) {
   setRoute(PATH, query);
   return render(
-    <StorefrontDataProvider value={context}>
-      <CollectionToolbar />
-      <CollectionContent>
-        <CollectionFilters />
-        <CollectionProductGrid />
-      </CollectionContent>
-    </StorefrontDataProvider>,
+    <BrowseProvider
+      data={{
+        id: COLLECTION?.id ?? null,
+        handle: COLLECTION?.handle ?? "",
+        productsCount: context.collectionProducts?.length ?? 0,
+        dataSearch: query,
+      }}
+    >
+      <StorefrontDataProvider value={context}>
+        <CollectionToolbar />
+        <CollectionContent>
+          <CollectionFilters />
+          <CollectionProductGrid />
+        </CollectionContent>
+      </StorefrontDataProvider>
+    </BrowseProvider>,
   );
 }
 
@@ -70,7 +81,7 @@ describe("collection browse", () => {
     assert.equal(headings.includes("Category"), false);
   });
 
-  it("carries a facet's own input into the URL untouched", () => {
+  it("writes a facet's input as Shopify's own params", () => {
     const { container } = renderBrowse("");
     const inStock = [
       ...container.querySelectorAll<HTMLAnchorElement>("a[href*='filter.']"),
@@ -81,13 +92,11 @@ describe("collection browse", () => {
     const value = new URL(href, "http://localhost").searchParams.get(
       "filter.v.availability",
     );
-    assert.deepEqual(JSON.parse(value ?? "{}"), { available: true });
+    assert.equal(value, "1");
   });
 
   it("marks an applied facet and offers a link that removes it", () => {
-    const applied = `filter.v.availability=${encodeURIComponent(
-      JSON.stringify({ available: true }),
-    )}`;
+    const applied = "filter.v.availability=1";
     const { container } = renderBrowse(applied);
     const current = container.querySelector("a[aria-current='true']");
     assert.notEqual(current, null);
@@ -115,8 +124,14 @@ describe("collection browse", () => {
 
   it("offers a price range as two plain numbers", () => {
     const { container } = renderBrowse("");
-    assert.notEqual(container.querySelector("input[name='price-min']"), null);
-    assert.notEqual(container.querySelector("input[name='price-max']"), null);
+    assert.notEqual(
+      container.querySelector("input[name='filter.v.price.gte']"),
+      null,
+    );
+    assert.notEqual(
+      container.querySelector("input[name='filter.v.price.lte']"),
+      null,
+    );
   });
 
   it("pages with cursors rather than page numbers", () => {
@@ -144,14 +159,66 @@ describe("collection browse", () => {
   });
 
   it("offers a way back when a filter matched nothing", () => {
-    const applied = `filter.v.availability=${encodeURIComponent(
-      JSON.stringify({ available: false }),
-    )}`;
+    const applied = "filter.v.availability=0";
     const { container } = renderBrowse(applied, routeContext([]));
     assert.equal(container.querySelectorAll("article").length, 0);
     const reset = [...container.querySelectorAll<HTMLAnchorElement>("a")].find(
       (node) => node.textContent === "Clear filters",
     );
     assert.equal(reset?.getAttribute("href"), PATH);
+  });
+
+  it("takes a plain click on a facet through the collection store", () => {
+    const { container } = renderBrowse("utm_source=newsletter");
+    const link = container.querySelector<HTMLAnchorElement>(
+      "a[href*='filter.v.availability=1']",
+    );
+    assert.ok(link);
+    /* The browser keeps a modified click: it opens a new tab. */
+    assert.equal(fireEvent.click(link, { metaKey: true }), true);
+    assert.deepEqual(currentRoute().pushed, []);
+
+    assert.equal(fireEvent.click(link), false);
+    assert.deepEqual(currentRoute().pushed, [
+      `${PATH}?utm_source=newsletter&filter.v.availability=1`,
+    ]);
+  });
+
+  it("swaps in stock for out of stock, by click as by link", () => {
+    const { container } = renderBrowse("filter.v.availability=1");
+    const link = container.querySelector<HTMLAnchorElement>(
+      "a[href*='filter.v.availability=0']",
+    );
+    assert.ok(link);
+    fireEvent.click(link);
+    assert.deepEqual(currentRoute().pushed, [link.getAttribute("href")]);
+  });
+
+  it("re-sorts through the store and keeps the applied facets", () => {
+    const { container } = renderBrowse("filter.v.availability=1&after=z");
+    const select = container.querySelector<HTMLSelectElement>(
+      "select[name='sort_by']",
+    );
+    assert.ok(select?.form);
+    fireEvent.change(select, { target: { value: "price-ascending" } });
+    fireEvent.submit(select.form);
+    assert.deepEqual(currentRoute().pushed, [
+      `${PATH}?filter.v.availability=1&sort_by=price-ascending`,
+    ]);
+  });
+
+  it("clears facets on click and keeps the order", () => {
+    const { container } = renderBrowse(
+      "filter.v.availability=1&sort_by=price-ascending",
+    );
+    const clear = [...container.querySelectorAll("a")].find(
+      (node) => node.textContent === "Clear filters",
+    );
+    assert.ok(clear);
+    assert.equal(clear.getAttribute("href"), `${PATH}?sort_by=price-ascending`);
+    fireEvent.click(clear);
+    assert.deepEqual(currentRoute().pushed, [
+      `${PATH}?sort_by=price-ascending`,
+    ]);
   });
 });

@@ -23,6 +23,7 @@ import {
   createCollectionQueryExecutor,
   createNavigationQueryExecutor,
   createProductQueryExecutor,
+  createSearchQueryExecutor,
 } from "./shopify/client";
 import { createContentQueryExecutor } from "./shopify/content-client";
 import { ShopifyCatalogDataSource } from "./shopify/data-source";
@@ -35,6 +36,7 @@ import type {
   JournalBlog,
   Policy,
   Product,
+  ProductSearchPage,
   ShopIdentity,
   SiteNavigation,
   StorePage,
@@ -66,7 +68,11 @@ export interface StorefrontDataSource {
   getProductsPage(
     query?: CollectionProductsQuery,
   ): Promise<CollectionProductsPage>;
-  searchProducts(query: string): Promise<readonly Product[]>;
+  /** Shopify's own product search, by relevance. An empty term finds nothing. */
+  searchProducts(
+    term: string,
+    cursor?: Pick<CollectionProductsQuery, "after" | "before">,
+  ): Promise<ProductSearchPage>;
   listArticles(): Promise<readonly JournalArticle[]>;
   getArticle(handle: string): Promise<JournalArticle | null>;
   listBlogs(): Promise<readonly JournalBlog[]>;
@@ -99,6 +105,7 @@ export function createStorefrontDataSource(
     executeProduct: createProductQueryExecutor(config, options),
     executeCollection: createCollectionQueryExecutor(config, options),
     executeAllProducts: createAllProductsQueryExecutor(config, options),
+    executeSearch: createSearchQueryExecutor(config, options),
     executeContent: createContentQueryExecutor(config, options),
     executeNavigation: createNavigationQueryExecutor(config, options),
     storeDomain: config.storeDomain,

@@ -5,7 +5,6 @@
  * from the store. Every read fails closed: nothing falls back to fixtures.
  */
 
-import { searchNormalizedProducts } from "../catalog-query";
 import type { StorefrontDataSource } from "../data-source";
 import { catalogSortArguments, collectionSortArguments } from "../sort";
 import type {
@@ -16,6 +15,7 @@ import type {
   JournalBlog,
   Policy,
   Product,
+  ProductSearchPage,
   ShopIdentity,
   SiteNavigation,
   StorePage,
@@ -27,6 +27,7 @@ import type {
   CollectionQueryExecutor,
   NavigationQueryExecutor,
   ProductQueryExecutor,
+  SearchQueryExecutor,
 } from "./client";
 import { COLLECTION_PAGE_SIZE } from "./collection-query";
 import type { ContentQueryExecutor } from "./content-client";
@@ -39,6 +40,7 @@ import {
   mapCatalogPage,
   mapCollectionProductsResult,
   mapProductResult,
+  mapSearchResult,
 } from "./mapper";
 import {
   mapCollectionsResult,
@@ -55,6 +57,7 @@ export interface ShopifyCatalogDataSourceOptions {
   executeProduct: ProductQueryExecutor;
   executeCollection: CollectionQueryExecutor;
   executeAllProducts: AllProductsQueryExecutor;
+  executeSearch: SearchQueryExecutor;
   executeContent: ContentQueryExecutor;
   executeNavigation: NavigationQueryExecutor;
   /** Configured store origin used to reject cross-store menu URLs. */
@@ -87,6 +90,7 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
   readonly #executeProduct: ProductQueryExecutor;
   readonly #executeCollection: CollectionQueryExecutor;
   readonly #executeAllProducts: AllProductsQueryExecutor;
+  readonly #executeSearch: SearchQueryExecutor;
   readonly #executeContent: ContentQueryExecutor;
   readonly #executeNavigation: NavigationQueryExecutor;
   readonly #storeDomain: string;
@@ -105,6 +109,7 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
     this.#executeProduct = options.executeProduct;
     this.#executeCollection = options.executeCollection;
     this.#executeAllProducts = options.executeAllProducts;
+    this.#executeSearch = options.executeSearch;
     this.#executeContent = options.executeContent;
     this.#executeNavigation = options.executeNavigation;
     this.#storeDomain = options.storeDomain;
@@ -116,8 +121,7 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
   }
 
   /* ponytail: reads every page in sequence; a catalog of thousands of products
-   * would want a handles-only read for the sitemap and Shopify search for the
-   * search page instead. */
+   * would want a handles-only read for the sitemap instead. */
   async #readCatalog(): Promise<readonly Product[]> {
     const pages: CatalogPage[] = [];
     let after: string | null = null;
@@ -197,8 +201,31 @@ export class ShopifyCatalogDataSource implements StorefrontDataSource {
     return mapProductResult(await this.#executeProduct(handle));
   }
 
-  async searchProducts(query: string): Promise<readonly Product[]> {
-    return searchNormalizedProducts(await this.#loadCatalog(), query);
+  async searchProducts(
+    term: string,
+    cursor: Pick<CollectionProductsQuery, "after" | "before"> = {},
+  ): Promise<ProductSearchPage> {
+    const trimmed = term.trim();
+    if (trimmed === "") {
+      return {
+        products: [],
+        totalCount: 0,
+        pageInfo: {
+          hasNextPage: false,
+          hasPreviousPage: false,
+          startCursor: null,
+          endCursor: null,
+        },
+      };
+    }
+    return mapSearchResult(
+      await this.#executeSearch({
+        term: trimmed,
+        ...(cursor.before === undefined
+          ? { first: COLLECTION_PAGE_SIZE, endCursor: cursor.after }
+          : { last: COLLECTION_PAGE_SIZE, startCursor: cursor.before }),
+      }),
+    );
   }
 
   async listCollections(): Promise<readonly Collection[]> {

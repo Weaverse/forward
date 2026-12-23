@@ -8,7 +8,13 @@ import { routeLocale } from "@/lib/i18n/route-locale";
 import { T } from "@/lib/i18n/t";
 import { getTranslator, translatedMetadata } from "@/lib/i18n/translator";
 import { eyebrow, sectionHeading } from "@/lib/presentation/variants";
+import { BrowseProvider } from "@/lib/storefront/browse-react";
 import { getStorefront } from "@/lib/storefront/data-source";
+import {
+  AFTER_PARAM,
+  BEFORE_PARAM,
+  toSearchParams,
+} from "@/lib/storefront/filter-params";
 import { SearchEmptyState } from "@/sections/search-empty-state";
 import { SearchResults } from "@/sections/search-results";
 
@@ -28,7 +34,7 @@ export function generateMetadata({
 }
 
 /**
- * Plain GET search backed by the normalized server-side catalog.
+ * Plain GET search over Shopify's own product search, in the page's market.
  *
  * The heading prerenders; the query is request-time, so the form and the
  * results stream in a Suspense boundary.
@@ -62,21 +68,30 @@ async function SearchBody({
   searchParams: SearchPageProps["searchParams"];
 }) {
   const t = await getTranslator(locale);
-  const params = await searchParams;
-  const rawQuery = typeof params.q === "string" ? params.q : "";
+  const params = toSearchParams(await searchParams);
+  const rawQuery = params.get("q") ?? "";
   const query = rawQuery.trim();
-  const results =
-    query.length > 0 ? await getStorefront(locale).searchProducts(query) : [];
   const hasQuery = query.length > 0;
+  const { products, totalCount, pageInfo } = await getStorefront(
+    locale,
+  ).searchProducts(query, {
+    after: params.get(AFTER_PARAM) ?? undefined,
+    before: params.get(BEFORE_PARAM) ?? undefined,
+  });
 
   return (
-    <>
+    <BrowseProvider
+      data={{
+        totalCount: hasQuery ? totalCount : undefined,
+        dataSearch: params.toString(),
+      }}
+    >
       {hasQuery ? (
         <ResourceViewed
           event="search_viewed"
           payload={{
             searchTerm: query,
-            searchResults: { totalCount: results.length },
+            searchResults: { totalCount },
           }}
           viewKey={query}
         />
@@ -91,11 +106,13 @@ async function SearchBody({
           ctaLabel={<T k="search.startCta" />}
           ctaHref="/shop"
         />
-      ) : results.length > 0 ? (
+      ) : products.length > 0 ? (
         <SearchResults
           label={t("search.results")}
           query={query}
-          products={results}
+          products={products}
+          totalCount={totalCount}
+          pageInfo={pageInfo}
         />
       ) : (
         <SearchEmptyState
@@ -107,6 +124,6 @@ async function SearchBody({
           announce
         />
       )}
-    </>
+    </BrowseProvider>
   );
 }

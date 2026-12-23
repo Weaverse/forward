@@ -7,6 +7,7 @@ import { routeLocale, routeRenderMode } from "@/lib/i18n/route-locale";
 import { getTranslator } from "@/lib/i18n/translator";
 import { shopifyRedirectOrNotFound } from "@/lib/routes/not-found";
 import { breadcrumbJsonLd } from "@/lib/seo/structured-data";
+import { BrowseProvider } from "@/lib/storefront/browse-react";
 import { getStorefront } from "@/lib/storefront/data-source";
 import {
   AFTER_PARAM,
@@ -142,15 +143,24 @@ export default async function CollectionPage(props: CollectionPageProps) {
           locale,
         )}
       />
-      <WeaversePage
-        data={weaversePage}
-        dataContext={{
-          collection,
-          collectionProducts: page.products,
-          browse: { filters: page.filters, sort, pageInfo: page.pageInfo },
+      <BrowseProvider
+        data={{
+          id: collection.id,
+          handle: collection.handle,
+          productsCount: page.products.length,
+          dataSearch: params.toString(),
         }}
-        projectId={projectId}
-      />
+      >
+        <WeaversePage
+          data={weaversePage}
+          dataContext={{
+            collection,
+            collectionProducts: page.products,
+            browse: { filters: page.filters, sort, pageInfo: page.pageInfo },
+          }}
+          projectId={projectId}
+        />
+      </BrowseProvider>
     </>
   );
 }

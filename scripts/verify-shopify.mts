@@ -381,9 +381,9 @@ try {
   const emptySearch = await storefront.searchProducts("   ");
   const trailSearch = await storefront.searchProducts("trail");
   check(
-    "normalized search semantics",
-    emptySearch.length === 0 && trailSearch.length > 0,
-    `"trail" -> ${trailSearch.map((product) => product.handle).join(", ")}`,
+    "product search",
+    emptySearch.totalCount === 0 && trailSearch.products.length > 0,
+    `"trail" -> ${trailSearch.products.map((product) => product.handle).join(", ")}`,
   );
 
   const pages = await storefront.listPages();

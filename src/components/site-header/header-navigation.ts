@@ -46,7 +46,7 @@ const DESTINATION_OWNED_PARAMS: readonly {
   { prefix: "/search", params: ["q"] },
   /* Order carries across collections; facets do not — each collection offers
    * its own, so a facet value from one names nothing in the next. */
-  { prefix: "/shop", params: ["sort"] },
+  { prefix: "/shop", params: ["sort_by"] },
 ];
 
 function ownedParams(path: string): readonly string[] {

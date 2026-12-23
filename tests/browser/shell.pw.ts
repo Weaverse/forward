@@ -101,7 +101,7 @@ test.describe("header navigation surface", () => {
       !(await isDesktopNav({ viewportSize: () => page.viewportSize() })),
       "the mega panel is a desktop surface",
     );
-    await gotoReady(page, "/shop?sort=name");
+    await gotoReady(page, "/shop?sort_by=title-ascending");
 
     /* The trigger exists in server markup before React attaches, so a single
      * click can land on an unwired handler and do nothing. Retry the click
@@ -114,10 +114,13 @@ test.describe("header navigation surface", () => {
     }).toPass({ timeout: 15000 });
 
     const packs = panel.getByRole("link", { name: /Packs/ });
-    await expect(packs).toHaveAttribute("href", "/shop/packs?sort=name");
+    await expect(packs).toHaveAttribute(
+      "href",
+      "/shop/packs?sort_by=title-ascending",
+    );
 
     await packs.click();
-    await expect(page).toHaveURL(/\/shop\/packs\?sort=name$/);
+    await expect(page).toHaveURL(/\/shop\/packs\?sort_by=title-ascending$/);
   });
 
   test("opens, lays out, and dismisses the desktop field index", async ({

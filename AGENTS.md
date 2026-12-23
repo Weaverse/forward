@@ -15,10 +15,11 @@ from scaffolded copies).
   `category` is `productType`, `activities` are the product's tags, colorway
   ids derive from the published Color values, related products are the store's
   other items of the same type, and facets come from the Storefront API's own
-  filter connection. A facet value's `input` is opaque Shopify JSON that
-  round-trips through the URL untouched, so a filter a merchant enables in
-  Search & Discovery works with no code change. Sort options are Shopify sort
-  keys. Never reintroduce an approved-handle allowlist or a presentation
+  filter connection. Browse URLs use Shopify's own params
+  (`filter.*`, `sort_by`). Hydrogen converts a facet value's `input` to them and
+  back, never a theme-side table, so a filter a merchant enables in Search &
+  Discovery works with no code change. Sort options are Shopify sort keys.
+  Never reintroduce an approved-handle allowlist or a presentation
   profile table — both made the theme unable to run on another store.
 - Routes compose named sections from `src/sections/`; they do not inline
   section markup. A section is pure presentation: every piece of content and
@@ -109,7 +110,11 @@ from scaffolded copies).
   matcher or whitelist Hydrogen paths. A route that would 404 calls
   `shopifyRedirectOrNotFound()` instead of `notFound()`, so `/admin` and the
   store's URL redirects still redirect. `ROUTE_TEMPLATES` in
-  `src/lib/routes/shopify-routes.ts` maps Shopify's paths to Forward's.
+  `src/lib/routes/route-templates.ts` maps Shopify's paths to Forward's, and
+  its helpers (`productPath`, `collectionPath`, …) build every resource link.
+- Hydrogen's cart handlers are registered in the proxy for `/discount/<code>`
+  only. Registered for every request they would answer `/api/cart` themselves,
+  past the route handler that keeps the cart key out of the browser.
 - Every read is scoped to the request's market through
   `getStorefront(locale)`; Weaverse loaders read it with `loaderLocale`.
   Prices carry their own currency and are never derived from the locale.

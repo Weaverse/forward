@@ -8,6 +8,7 @@
  * relevance across the whole catalog, which is what Shopify defines it as.
  */
 
+import { getSortByValue } from "@shopify/hydrogen";
 import type {
   ProductCollectionSortKeys,
   ProductSortKeys,
@@ -63,16 +64,35 @@ const SORTS: Record<
   },
 };
 
+/** The `sort_by` value of an option, as Shopify writes it: `price-ascending`. */
+export function sortByParam(sort: ProductSort): string {
+  return getSortByValue(SORTS[sort].collection, SORTS[sort].reverse);
+}
+
 export const SORT_OPTIONS = Object.entries(SORTS).map(
-  ([value, { labelKey }]) => ({ value: value as ProductSort, labelKey }),
+  ([sort, { labelKey }]) => ({
+    value: sortByParam(sort as ProductSort),
+    labelKey,
+  }),
 );
 
+const SORT_BY_PARAM = new Map(
+  (Object.keys(SORTS) as ProductSort[]).map((sort) => [
+    sortByParam(sort),
+    sort,
+  ]),
+);
+
+/** The option a `sort_by` value names, or the merchant's own order. */
 export function parseProductSort(
   value: string | null | undefined,
 ): ProductSort {
-  return typeof value === "string" && Object.hasOwn(SORTS, value)
-    ? (value as ProductSort)
-    : "featured";
+  return SORT_BY_PARAM.get(value ?? "") ?? "featured";
+}
+
+/** The `sort_by` value for a `sort` param from before Forward used Shopify's. */
+export function legacySortByParam(value: string): string | null {
+  return Object.hasOwn(SORTS, value) ? sortByParam(value as ProductSort) : null;
 }
 
 /** The `ProductCollectionSortKeys` a collection read takes. */

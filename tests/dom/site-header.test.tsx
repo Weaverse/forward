@@ -231,12 +231,12 @@ describe("header enhancement fallbacks", () => {
       primary: PRIMARY_NAV.map((item) =>
         item.href === "/shop" ? { href: item.href, label: item.label } : item,
       ),
-      queryString: "sort=name&colorway=claystone",
+      queryString: "sort_by=title-ascending&colorway=claystone",
     });
 
     assert.equal(screen.queryByRole("button", { name: /Shop/ }), null);
     const link = screen.getByRole("link", { name: /Shop$/ });
-    assert.equal(link.getAttribute("href"), "/shop?sort=name");
+    assert.equal(link.getAttribute("href"), "/shop?sort_by=title-ascending");
     assert.equal(link.getAttribute("aria-controls"), null);
     assert.equal(
       screen.queryByRole("region", { name: "Shop field index" }),
@@ -253,13 +253,14 @@ describe("header enhancement fallbacks", () => {
     );
     assert.equal(
       within(dialog).getByRole("link", { name: /Shop$/ }).getAttribute("href"),
-      "/shop?sort=name",
+      "/shop?sort_by=title-ascending",
     );
   });
 });
 
 describe("header query ownership", () => {
-  const query = "colorway=claystone&size=M&q=trail&sort=name&category=packs";
+  const query =
+    "colorway=claystone&size=M&q=trail&sort_by=title-ascending&category=packs";
 
   it("carries only the query state each destination owns", async () => {
     const user = userEvent.setup();
@@ -287,10 +288,10 @@ describe("header query ownership", () => {
       screen.getByRole("navigation", { name: "Shop collections" }),
     ).getAllByRole("link");
     assert.deepEqual(hrefs(shopLinks), [
-      "/shop?sort=name",
-      "/shop/outerwear?sort=name",
-      "/shop/packs?sort=name",
-      "/shop/footwear?sort=name",
+      "/shop?sort_by=title-ascending",
+      "/shop/outerwear?sort_by=title-ascending",
+      "/shop/packs?sort_by=title-ascending",
+      "/shop/footwear?sort_by=title-ascending",
     ]);
   });
 

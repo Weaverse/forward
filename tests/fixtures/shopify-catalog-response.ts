@@ -653,5 +653,6 @@ export const UNREAD_EXECUTORS = {
   executeProduct: unread,
   executeCollection: unread,
   executeAllProducts: unread,
+  executeSearch: unread,
   executeContent: unread,
 };

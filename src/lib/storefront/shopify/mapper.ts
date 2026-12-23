@@ -29,6 +29,7 @@ import type {
   ColorwayImages,
   Money,
   Product,
+  ProductSearchPage,
   ProductColorway,
   ProductOption,
   ProductVariant,
@@ -1203,6 +1204,20 @@ export function mapAllProductsResult(
   failOnGraphQLErrors(result, "products");
   const data = asRecord(result.data, "products response data");
   return mapProductsConnection(data.products);
+}
+
+/** One page of product search, with the count of every match. */
+export function mapSearchResult(result: CatalogQueryResult): ProductSearchPage {
+  failOnGraphQLErrors(result, "search");
+  const data = asRecord(result.data, "search response data");
+  const search = asRecord(data.search, "search connection");
+  if (typeof search.totalCount !== "number") {
+    throw new ShopifyCatalogError(
+      "Storefront API search response did not contain a total count.",
+    );
+  }
+  const { products, pageInfo } = mapProductsConnection(search);
+  return { products, totalCount: search.totalCount, pageInfo };
 }
 
 function mapProductsConnection(value: unknown): CollectionProductsPage {

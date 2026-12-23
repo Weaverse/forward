@@ -10,6 +10,7 @@ import {
   catalogSortArguments,
   collectionSortArguments,
   parseProductSort,
+  SORT_OPTIONS,
 } from "../src/lib/storefront/sort.ts";
 
 describe("sort vocabulary", () => {
@@ -29,6 +30,21 @@ describe("sort vocabulary", () => {
     assert.equal(catalogSortArguments("newest").sortKey, "CREATED_AT");
     assert.equal(collectionSortArguments("newest").sortKey, "CREATED");
     assert.equal(collectionSortArguments("price-desc").reverse, true);
+  });
+
+  it("reads and writes Shopify's own sort_by values", () => {
+    assert.deepEqual(
+      SORT_OPTIONS.map(({ value }) => value),
+      [
+        "collection-default",
+        "best-selling",
+        "created-descending",
+        "price-ascending",
+        "price-descending",
+        "title-ascending",
+      ],
+    );
+    assert.equal(parseProductSort("price-descending"), "price-desc");
   });
 
   it("falls back to the merchant's own order for an unknown sort", () => {

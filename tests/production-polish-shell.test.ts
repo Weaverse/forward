@@ -55,19 +55,19 @@ describe("route-aware header query ownership", () => {
     assert.equal(
       createHeaderNavigationHref(
         "/shop",
-        "category=outerwear&activity=alpine&sort=name",
+        "category=outerwear&activity=alpine&sort_by=name",
       ),
-      "/shop?sort=name",
+      "/shop?sort_by=name",
     );
     assert.equal(
       createHeaderNavigationHref(
         "/shop/outerwear",
-        "q=trail&sort=price-desc&filter.v.availability=1",
+        "q=trail&sort_by=price-desc&filter.v.availability=1",
       ),
-      "/shop/outerwear?sort=price-desc",
+      "/shop/outerwear?sort_by=price-desc",
     );
     assert.equal(
-      createHeaderNavigationHref("/journal", "q=trail&sort=price-desc"),
+      createHeaderNavigationHref("/journal", "q=trail&sort_by=price-desc"),
       "/journal",
     );
     assert.equal(
@@ -85,14 +85,14 @@ describe("route-aware header query ownership", () => {
       "/search?view=compact&q=trail#results",
     );
     assert.equal(
-      createHeaderNavigationHref("/shop?sort=name", "sort=price-desc"),
-      "/shop?sort=name",
+      createHeaderNavigationHref("/shop?sort_by=name", "sort_by=price-desc"),
+      "/shop?sort_by=name",
     );
   });
 
   it("matches destinations on whole path segments only", () => {
     assert.equal(
-      createHeaderNavigationHref("/shopping-guide", "sort=name"),
+      createHeaderNavigationHref("/shopping-guide", "sort_by=name"),
       "/shopping-guide",
     );
     assert.equal(

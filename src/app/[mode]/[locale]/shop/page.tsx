@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { routeLocale, routeRenderMode } from "@/lib/i18n/route-locale";
 import { translatedMetadata } from "@/lib/i18n/translator";
+import { BrowseProvider } from "@/lib/storefront/browse-react";
 import { getStorefront } from "@/lib/storefront/data-source";
 import {
   AFTER_PARAM,
@@ -75,13 +76,23 @@ export default async function ShopPage(props: ShopPageProps) {
   }
 
   return (
-    <WeaversePage
-      data={weaversePage}
-      dataContext={{
-        products: page.products,
-        browse: { filters: page.filters, sort, pageInfo: page.pageInfo },
+    <BrowseProvider
+      data={{
+        /* Not a collection record. `all` is Shopify's handle for this page. */
+        id: null,
+        handle: "all",
+        productsCount: page.products.length,
+        dataSearch: params.toString(),
       }}
-      projectId={projectId}
-    />
+    >
+      <WeaversePage
+        data={weaversePage}
+        dataContext={{
+          products: page.products,
+          browse: { filters: page.filters, sort, pageInfo: page.pageInfo },
+        }}
+        projectId={projectId}
+      />
+    </BrowseProvider>
   );
 }

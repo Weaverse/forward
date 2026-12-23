@@ -4,6 +4,7 @@ import { Link } from "@/components/link";
 
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/i18n/t";
+import { useBrowseForm, useFilterLinks } from "@/lib/storefront/browse-react";
 import {
   AFTER_PARAM,
   BEFORE_PARAM,
@@ -37,6 +38,7 @@ export function FacetList({
   idPrefix,
   showCounts = true,
 }: FacetListProps) {
+  const links = useFilterLinks();
   return (
     <div className="border-border-subtle border-t">
       {filters.map((filter) => (
@@ -58,12 +60,13 @@ export function FacetList({
               />
             ) : filter.type === "LIST" || filter.type === "BOOLEAN" ? (
               filter.values.map((value) => {
-                const applied = isValueApplied(params, filter, value);
+                const applied = isValueApplied(params, value);
                 return (
                   <Link
                     key={value.id}
                     className="group/check flex min-h-10 items-center gap-2.5 font-body text-micro text-text-muted tracking-control uppercase hover:text-ink aria-[current=true]:text-ink"
-                    href={toggleValueHref(pathname, params, filter, value)}
+                    href={toggleValueHref(pathname, params, value)}
+                    onClick={links.toggle(value.input)}
                     aria-current={applied ? "true" : undefined}
                   >
                     <span
@@ -106,6 +109,7 @@ function PriceRange({
   idPrefix: string;
 }) {
   const t = useT();
+  const { formProps } = useBrowseForm();
   const bounds = (() => {
     try {
       const parsed = JSON.parse(filter.values[0]?.input ?? "{}") as {
@@ -128,9 +132,14 @@ function PriceRange({
   );
 
   return (
-    <form action={pathname} method="get" className="flex flex-col gap-2.5 pt-1">
-      {preserved.map(([key, value]) => (
-        <input key={key} type="hidden" name={key} value={value} />
+    <form
+      {...formProps()}
+      action={pathname}
+      method="get"
+      className="flex flex-col gap-2.5 pt-1"
+    >
+      {preserved.map(([key, value], index) => (
+        <input key={`${key}-${index}`} type="hidden" name={key} value={value} />
       ))}
       <div className="flex items-center gap-2.5">
         <label className="sr-only" htmlFor={`${idPrefix}-price-min`}>
@@ -141,10 +150,12 @@ function PriceRange({
           id={`${idPrefix}-price-min`}
           name={PRICE_MIN_PARAM}
           type="number"
-          inputMode="numeric"
+          inputMode="decimal"
+          step="any"
           min={bounds.min}
           max={bounds.max}
           placeholder={bounds.min === undefined ? "" : String(bounds.min)}
+          key={`min-${applied.min}`}
           defaultValue={applied.min}
         />
         <span className="font-body text-micro text-text-muted">
@@ -158,10 +169,12 @@ function PriceRange({
           id={`${idPrefix}-price-max`}
           name={PRICE_MAX_PARAM}
           type="number"
-          inputMode="numeric"
+          inputMode="decimal"
+          step="any"
           min={bounds.min}
           max={bounds.max}
           placeholder={bounds.max === undefined ? "" : String(bounds.max)}
+          key={`max-${applied.max}`}
           defaultValue={applied.max}
         />
       </div>

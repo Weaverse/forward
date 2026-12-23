@@ -111,3 +111,43 @@ export const ALL_PRODUCTS_QUERY = gql(`
   }
   ${PRODUCT_FIELDS_FRAGMENT}
 `);
+
+/**
+ * One page of product search, in the market's own language: Shopify matches
+ * translated titles, and `prefix: LAST` also matches an unfinished last word.
+ */
+export const SEARCH_PRODUCTS_QUERY = gql(`
+  query ForwardSearchProducts(
+    $term: String!
+    $first: Int
+    $last: Int
+    $startCursor: String
+    $endCursor: String
+    $variantFirst: Int!
+    $mediaFirst: Int!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    search(
+      query: $term
+      types: [PRODUCT]
+      prefix: LAST
+      first: $first
+      last: $last
+      before: $startCursor
+      after: $endCursor
+    ) {
+      totalCount
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
+      nodes {
+        ...ForwardProductFields
+      }
+    }
+  }
+  ${PRODUCT_FIELDS_FRAGMENT}
+`);

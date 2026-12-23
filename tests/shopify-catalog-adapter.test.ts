@@ -1309,40 +1309,49 @@ describe("ShopifyCatalogDataSource", () => {
     assert.equal((await source.getCollection("forward"))?.title, "Forward");
   });
 
-  it("preserves normalized search semantics over live products", async () => {
-    const source = shopifySource();
-    assert.deepEqual(await source.searchProducts(""), []);
-    assert.deepEqual(await source.searchProducts("   "), []);
-    assert.deepEqual(await source.searchProducts("zzzzzz"), []);
+  it("searches in Shopify, one page at a time, with the store's own count", async () => {
+    const reads: unknown[] = [];
+    const nodes = catalogResponse().data.products.nodes.slice(0, 2);
+    const source = new ShopifyCatalogDataSource({
+      ...UNREAD_EXECUTORS,
+      execute: async () => {
+        throw new Error("search must not read the whole catalog");
+      },
+      executeNavigation: async () => navigationResponse(),
+      executeSearch: async (variables) => {
+        reads.push(variables);
+        return {
+          data: {
+            search: {
+              totalCount: 31,
+              pageInfo: {
+                hasNextPage: true,
+                hasPreviousPage: false,
+                startCursor: "a",
+                endCursor: "z",
+              },
+              nodes,
+            },
+          },
+        };
+      },
+      storeDomain: SYNTHETIC_STORE_DOMAIN,
+      mainMenuHandle: DEFAULT_MAIN_MENU_HANDLE,
+    });
 
-    const upper = await source.searchProducts("WEATHERLINE");
-    assert.deepEqual(
-      upper.map((product) => product.handle),
-      ["weatherline-shell"],
-    );
+    /* An empty term asks Shopify nothing. */
+    assert.equal((await source.searchProducts("   ")).totalCount, 0);
+    assert.deepEqual(reads, []);
 
-    assert.deepEqual(await source.searchProducts("Weatherline zzzzzz"), []);
-
-    const byColorway = await source.searchProducts("limestone");
-    assert.deepEqual(
-      byColorway.map((product) => product.handle),
-      ["talus-trail-shoe", "scree-approach-shoe"],
-    );
-
-    /* Tags are searchable because they are what the store says about a
-     * product; "layering" is a tag on the three outerwear pieces. */
-    const byTag = await source.searchProducts("layering");
-    assert.deepEqual(
-      byTag.map((product) => product.handle),
-      ["weatherline-shell", "traverse-grid-fleece", "drift-insulated-vest"],
-    );
-
-    /* So is the product type. */
-    const byType = await source.searchProducts("footwear");
-    assert.deepEqual(
-      byType.map((product) => product.handle),
-      ["talus-trail-shoe", "scree-approach-shoe", "camp-recovery-clog"],
-    );
+    const page = await source.searchProducts(" shell ");
+    assert.equal(page.totalCount, 31);
+    assert.equal(page.products.length, 2);
+    assert.equal(page.pageInfo.endCursor, "z");
+    await source.searchProducts("shell", { before: "a" });
+    assert.deepEqual(reads, [
+      { term: "shell", first: 12, endCursor: undefined },
+      { term: "shell", last: 12, startCursor: "a" },
+    ]);
   });
 
   it("reads content only from the store", async () => {
@@ -1369,10 +1378,6 @@ describe("ShopifyCatalogDataSource", () => {
     await assert.rejects(() => failing.listProducts(), ShopifyCatalogError);
     await assert.rejects(
       () => failing.getProduct("weatherline-shell"),
-      ShopifyCatalogError,
-    );
-    await assert.rejects(
-      () => failing.searchProducts("shell"),
       ShopifyCatalogError,
     );
     await assert.rejects(
@@ -1404,7 +1409,7 @@ describe("catalog revalidation window", () => {
     });
 
     await source.listProducts();
-    await source.searchProducts("trail");
+    await source.listProducts();
     assert.equal(calls, 1);
 
     clock += CATALOG_REVALIDATE_SECONDS * 1000 - 1;
@@ -1430,7 +1435,7 @@ describe("catalog revalidation window", () => {
     });
     await Promise.all([
       source.listProducts(),
-      source.searchProducts("trail"),
+      source.listProducts(),
       source.getCollectionProducts("outerwear"),
     ]);
     assert.equal(calls, 1);
@@ -1450,7 +1455,7 @@ describe("catalog revalidation window", () => {
       useProcessCache: false,
     });
     await source.listProducts();
-    await source.searchProducts("trail");
+    await source.listProducts();
     assert.equal(calls, 2);
   });
 

@@ -203,6 +203,16 @@ describe("Shopify routes in the proxy", () => {
     assert.equal(upstream.headers.get("cookie"), "theme=dark");
   });
 
+  it("redirects a catalog URL written with Forward's old params", async () => {
+    const response = await proxy(request("/de-de/shop/packs?sort=name&ref=x"));
+
+    assert.equal(response.status, 308);
+    assert.equal(
+      response.headers.get("location"),
+      `${ORIGIN}/de-de/shop/packs?sort_by=title-ascending&ref=x`,
+    );
+  });
+
   it("hands not-found the URL the shopper asked for", async () => {
     const response = await proxy(request("/admin?x=1"));
 
