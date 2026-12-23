@@ -112,11 +112,10 @@ function validateHref(href: string, context: string): void {
     return;
   }
 
-  const normalized = normalizeCanonicalHref(href);
+  /* Only the path decides; a query or fragment is the merchant's choice. */
+  const pathname = normalizeCanonicalHref(href).replace(/[?#].*$/s, "");
   if (
-    CANONICAL_INTERNAL_ROUTE_PATTERNS.some((pattern) =>
-      pattern.test(normalized),
-    )
+    CANONICAL_INTERNAL_ROUTE_PATTERNS.some((pattern) => pattern.test(pathname))
   ) {
     return;
   }

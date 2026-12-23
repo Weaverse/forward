@@ -75,6 +75,12 @@ describe("Shopify content structural HTML parser", () => {
         "/shop/outerwear?sort_by=price-ascending",
       ],
       ["/collections/outerwear#fit", "/shop/outerwear#fit"],
+      [
+        "/collections/all?sort_by=price-ascending",
+        "/shop?sort_by=price-ascending",
+      ],
+      ["/collections/all#grid", "/shop#grid"],
+      ["/products/shell?size=XS#fit", "/products/shell?size=XS#fit"],
       ["/en-gb/blogs/news/first-post?a=1#top", "/journal/first-post?a=1#top"],
     ]) {
       const [block] = parseArticleHtml(
