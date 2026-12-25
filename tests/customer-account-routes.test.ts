@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, readFile } from "node:fs/promises";
+import { access } from "node:fs/promises";
 import path from "node:path";
 import { describe, it } from "vite-plus/test";
 
@@ -26,7 +26,7 @@ import type { CustomerAccountConfig } from "../src/lib/account/env.ts";
 import { createCustomerAccountSessionManager } from "../src/lib/account/session-manager.ts";
 import { SHOPIFY_I18N } from "../src/lib/i18n/shopify-i18n.ts";
 import { ACCOUNT_PROTOCOL_PATHS } from "../src/lib/routes/route-contract.ts";
-import { proxy } from "../src/proxy.ts";
+import { config, proxy } from "../src/proxy.ts";
 
 const CONFIG: CustomerAccountConfig = {
   shopId: "97847574828",
@@ -135,22 +135,17 @@ describe("customer account route ownership", () => {
     }
   });
 
-  it("keeps one proxy over the complete account boundary", async () => {
-    const source = await readFile(
-      path.join(process.cwd(), "src/proxy.ts"),
-      "utf8",
-    );
-    /* One call for Shopify's own routes, one for the account protocol. */
-    assert.equal(source.match(/handleShopifyRoutes\(/g)?.length, 2);
-    /* The matcher covers every request but Next's build output, so the
-     * account boundary is always reached; the proxy branches on the
-     * locale-free account path. */
-    const matcher = source.slice(source.indexOf("matcher: ["));
-    assert.ok(
-      matcher.includes('"/((?!_next/static|_next/image|_next/data).*)"'),
-    );
-    assert.ok(source.includes("isAccountPath(route.path)"));
-    assert.ok(source.includes("CUSTOMER_ACCOUNT_PROTOCOL_METHODS.get"));
+  it("runs the proxy on every account path, and never on build output", () => {
+    const matches = (pathname: string) =>
+      config.matcher.some((source) => new RegExp(`^${source}$`).test(pathname));
+    for (const pathname of [
+      ACCOUNT_PATH,
+      "/de-de/account/orders",
+      ...ACCOUNT_PROTOCOL_PATHS,
+    ]) {
+      assert.equal(matches(pathname), true, pathname);
+    }
+    assert.equal(matches("/_next/static/chunks/app.js"), false);
   });
 });
 

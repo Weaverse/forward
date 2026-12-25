@@ -16,16 +16,6 @@ async function isDesktopNav(page: {
 }
 
 test.describe("shell structure", () => {
-  test("renders exactly one header and one footer per page", async ({
-    page,
-  }) => {
-    await gotoReady(page, "/");
-
-    await expect(page.getByRole("banner")).toHaveCount(1);
-    await expect(page.getByRole("contentinfo")).toHaveCount(1);
-    await expect(page.locator("[data-mini-cart-mount]")).toHaveCount(1);
-  });
-
   test("loads the approved wordmark artwork", async ({ page }) => {
     /* Home floats the header over its hero with the reversed lockup. */
     await gotoReady(page, "/search");

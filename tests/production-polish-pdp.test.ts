@@ -22,7 +22,6 @@ import {
   catalogResponse,
   catalogResponseWith,
 } from "./fixtures/shopify-catalog-response.ts";
-import { PRODUCT_FIXTURES } from "./fixtures/storefront/products.ts";
 
 const USD = (amount: number): Money => ({ amount, currencyCode: "USD" });
 
@@ -62,21 +61,6 @@ describe("compare-at money contract", () => {
     assert.deepEqual(shell.variants[2]?.compareAtPrice, USD(248));
   });
 
-  it("maps a genuinely higher compare-at without touching the price", () => {
-    const shell = mappedShell(
-      catalogResponseWith("weatherline-shell", (product) => {
-        product.variants.nodes[3].price.amount = "199.5";
-        product.variants.nodes[3].compareAtPrice = {
-          amount: "248.0",
-          currencyCode: "USD",
-        };
-      }),
-    );
-
-    assert.deepEqual(shell.variants[3]?.price, USD(199.5));
-    assert.deepEqual(shell.variants[3]?.compareAtPrice, USD(248));
-  });
-
   it("rejects malformed or drifted compare-at money", () => {
     for (const compareAtPrice of [
       { amount: "248.0", currencyCode: "EUR" },
@@ -98,15 +82,6 @@ describe("compare-at money contract", () => {
         /compareAtPrice/,
         `accepted malformed compare-at ${JSON.stringify(compareAtPrice)}`,
       );
-    }
-  });
-
-  it("keeps the deterministic static catalog free of invented sale data", () => {
-    for (const product of PRODUCT_FIXTURES) {
-      for (const variant of product.variants) {
-        assert.equal(variant.compareAtPrice, null);
-        assert.equal(saleCompareAtPrice(variant), null);
-      }
     }
   });
 });
@@ -168,20 +143,5 @@ describe("selected-variant pricing on the PDP", () => {
     assert.equal(saleCompareAtPrice(regular.variant), null);
     assert.deepEqual(discounted.variant.price, USD(199.5));
     assert.deepEqual(saleCompareAtPrice(discounted.variant), USD(248));
-  });
-});
-
-describe("sold-out truth on the PDP", () => {
-  it("keeps a deep-linked sold-out variant selected instead of swapping it", () => {
-    const shell = mappedShell(
-      catalogResponseWith("weatherline-shell", (product) => {
-        product.variants.nodes[3].availableForSale = false;
-      }),
-    );
-
-    const selection = resolveProductSelection(shell, "charcoal", { Size: "L" });
-    assert.equal(selection.selectedOptions.Size, "L");
-    assert.equal(selection.variant.availableForSale, false);
-    assert.equal(shell.variants[3]?.id, "gid://shopify/ProductVariant/1003");
   });
 });

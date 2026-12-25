@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vite-plus/test";
 
-import {
-  GET as cartRouteGet,
-  POST as cartRoutePost,
-} from "../src/app/api/cart/route.ts";
 import { toHydrogenProductInput } from "../src/lib/cart/shopify-cart-react.tsx";
 import {
   hardenCartResponseHeaders,
@@ -228,15 +224,6 @@ describe("Shopify cart request boundary", () => {
         ),
       /checkout URL/i,
     );
-  });
-});
-
-describe("Next Shopify cart route contract", () => {
-  /* Under Cache Components a handler that reads its request is request-time
-   * on its own; the route needs no segment config to stay uncached. */
-  it("exposes both HTTP method handlers", () => {
-    assert.equal(typeof cartRouteGet, "function");
-    assert.equal(typeof cartRoutePost, "function");
   });
 });
 

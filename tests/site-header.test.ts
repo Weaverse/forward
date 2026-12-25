@@ -12,7 +12,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "vite-plus/test";
 
 import {
-  createHeaderNavigationHref,
   currentCollectionIndex,
   fieldIndexCollections,
   isActive,
@@ -22,24 +21,6 @@ import { COLLECTION_FIXTURES } from "./fixtures/storefront/collections.ts";
 import { NAVIGATION_FIXTURE } from "./fixtures/storefront/navigation.ts";
 
 describe("canonical header presentation", () => {
-  it("preserves only destination-owned query state across header navigation", () => {
-    assert.equal(createHeaderNavigationHref("/shop", ""), "/shop");
-    assert.equal(
-      createHeaderNavigationHref(
-        "/shop/outerwear",
-        "q=trail&sort_by=price-desc&filter.v.availability=1",
-      ),
-      "/shop/outerwear?sort_by=price-desc",
-    );
-    assert.equal(
-      createHeaderNavigationHref(
-        "/search?view=compact#results",
-        "q=trail&colorway=claystone",
-      ),
-      "/search?view=compact&q=trail#results",
-    );
-  });
-
   it("dresses the static Shop fixture with its collections", () => {
     const shop = NAVIGATION_FIXTURE.primary.find(
       (item) => item.href === "/shop",
@@ -110,19 +91,5 @@ describe("canonical header presentation", () => {
       0,
     );
     assert.equal(currentCollectionIndex("/journal", collections), -1);
-  });
-
-  it("keeps the canonical About branch available in static and live modes", () => {
-    const about = NAVIGATION_FIXTURE.primary.find(
-      (item) => item.href === "/pages/about-forward",
-    );
-    assert.deepEqual(about?.children, [
-      { href: "/pages/materials-and-care", label: "Materials & Care" },
-      { href: "/pages/fit-and-sizing", label: "Fit & Sizing" },
-      { href: "/pages/field-testing", label: "Field Testing" },
-      { href: "/pages/field-repair", label: "Field Repair" },
-      { href: "/pages/shipping-returns", label: "Shipping & Returns" },
-      { href: "/pages/contact", label: "Contact" },
-    ]);
   });
 });

@@ -44,10 +44,9 @@ export const test = base.extend<Options & { runtimeHealth: null }>({
       });
       page.on("requestfailed", (request) => {
         const failure = request.failure()?.errorText ?? "unknown";
-        const url = new URL(request.url());
-        if (failure === "net::ERR_ABORTED" && url.searchParams.has("_rsc")) {
-          return;
-        }
+        /* The browser cancels whatever is still loading when a test navigates
+         * away: analytics beacons, images, prefetches. */
+        if (failure === "net::ERR_ABORTED") return;
         record(`requestfailed: ${request.url()} (${failure})`);
       });
       page.on("response", (response) => {

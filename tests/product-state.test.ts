@@ -3,7 +3,6 @@ import { describe, it } from "vite-plus/test";
 import {
   COLORWAY_PARAM,
   galleryImages,
-  isKnownColorway,
   optionParamKey,
   productColorwayHref,
   productSelectionHref,
@@ -46,16 +45,6 @@ describe("resolveColorway", () => {
   it("throws for a product with no colorways", () => {
     const broken = { ...firstProduct(), colorways: [] };
     assert.throws(() => resolveColorway(broken, undefined));
-  });
-});
-
-describe("isKnownColorway", () => {
-  it("distinguishes known from unknown colorway ids", () => {
-    const product = firstProduct();
-    const first = product.colorways[0];
-    assert.ok(first !== undefined);
-    assert.equal(isKnownColorway(product, first.id), true);
-    assert.equal(isKnownColorway(product, "not-a-colorway"), false);
   });
 });
 

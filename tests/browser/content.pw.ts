@@ -11,7 +11,7 @@ test.describe("content routes", () => {
   }) => {
     await gotoReady(page, "/journal");
 
-    const feature = page.locator('main > a[href^="/journal/"]').first();
+    const feature = page.locator('main a[href^="/journal/"]').first();
     const featureImage = feature.getByRole("img");
     const featureHeading = feature.getByRole("heading", { level: 2 });
     await expect(featureImage).toHaveAttribute(
@@ -90,8 +90,18 @@ test.describe("system route", () => {
   test("keeps the 404 actions accessible and inside the viewport", async ({
     page,
   }) => {
-    const response = await page.goto("/__phase-2f-missing__");
+    const response = await page.goto("/__forward-missing__");
+    /* The shell streams before the route can call `notFound()`, so the
+     * status is 200 and the page carries `noindex`. */
     expect(response?.status()).toBe(200);
+    await expect(
+      page.locator('head meta[name="robots"][content="noindex"]'),
+    ).toBeAttached();
+    await expect(
+      page.locator('meta[name="robots"]:not([content="noindex"])'),
+    ).toHaveCount(0);
+    await expect(page.getByRole("banner")).toHaveCount(1);
+    await expect(page.getByRole("contentinfo")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "This trail ends here.",
     );

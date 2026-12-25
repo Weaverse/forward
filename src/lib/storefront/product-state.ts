@@ -82,11 +82,6 @@ export function resolveColorway(
   return product.colorways.find((entry) => entry.id === colorwayId) ?? fallback;
 }
 
-/** True when the id names a real colorway of the product. */
-export function isKnownColorway(product: Product, colorwayId: string): boolean {
-  return product.colorways.some((entry) => entry.id === colorwayId);
-}
-
 function variantOptionMap(
   variant: ProductVariant,
 ): Readonly<Record<string, string>> {

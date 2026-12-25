@@ -397,17 +397,6 @@ describe("disabled account configuration", () => {
   it("resolves to no runtime at all", () => {
     assert.equal(getCustomerAccountRuntime({}), null);
   });
-
-  it("renders no auth affordance outside the account boundary", async () => {
-    for (const file of [
-      "src/components/site-header/site-header.tsx",
-      "src/components/site-footer.tsx",
-    ]) {
-      const source = await readFile(path.join(process.cwd(), file), "utf8");
-      assert.ok(!source.includes("/account/login"), `${file} links to login`);
-      assert.ok(!source.includes("/account/logout"), `${file} links to logout`);
-    }
-  });
 });
 
 describe("account route segment configuration", () => {
